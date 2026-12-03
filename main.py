@@ -43,7 +43,7 @@ HELP = """用法（{cmd} 后面跟盘，再跟想问的事，问题可以不写�
     PLUGIN_NAME,
     "菌菌",
     "八字看盘：庚盲派做功、己子平格局，技能全文进提示词，代码算事实包",
-    "1.0.1",
+    "1.0.2",
     "",
 )
 class BaziKanpanPlugin(Star):
@@ -183,6 +183,7 @@ class BaziKanpanPlugin(Star):
             bundle, user_name, node,
             self._int("max_chars", 1800), self._banned(),
             str(self.config.get("extra_instructions", "") or ""),
+            str(self.config.get("tone", "") or ""),
         )
         try:
             answer = await self._llm(event, prompt)
@@ -261,6 +262,7 @@ class BaziKanpanPlugin(Star):
             record, history, question, await display_name(event), self._node_name(),
             self._int("followup_max_chars", 600), self._banned(),
             str(self.config.get("extra_instructions", "") or ""),
+            str(self.config.get("tone", "") or ""),
         )
         try:
             answer = await self._llm(event, prompt)

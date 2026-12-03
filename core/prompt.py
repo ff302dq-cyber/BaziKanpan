@@ -27,7 +27,7 @@ def banned_words_rule(banned_words=None) -> str:
     words = [str(w).strip() for w in words if str(w).strip()]
     if not words:
         return ""
-    listed = "、".join(f"【{w}】" for w in words)
+    listed = "、".join(f"“{w}”" for w in words)
     return (
         "【禁用词】\n"
         f"以下词语和句式在所有输出文字里一律不要出现：{listed}。\n"
@@ -55,23 +55,43 @@ OUTPUT_MANGPAI = """【输出格式】
 【层次】加了哪几层、各凭什么（非制局就说加层表不适用），落在大 / 普通 / 差哪一档。
 【取象】性格、适合的行业方向、六亲画面（配偶宫重点说），宫位、十神、干支、神煞四门互相印证的地方点出来。
 【运岁】{dayun_hint}这步大运局里在做什么功、做功方式有没有变；{years}这几个流年的应期信号。
-【存疑】低置信的断语、两说并存的地方、依赖时柱的条目，一两句带过。"""
+【存疑】两说并存的地方、依赖时柱的条目，一两句带过。
+【{node}说】最后用你自己的人设说两三句私人看法：不复述分析，直接戳这张盘最要命的那个点，或者给一句狠话、一句忠告。"""
 
 OUTPUT_ZIPING = """【输出格式】
 群友不是来要排盘表的，他们要的是看懂这张盘的格局和用神。四柱表、藏干表、神煞清单都不要列，引用到哪个字顺带点出来就行。
 按下面的板块写，每个板块单独一行【板块名】开头，板块之间空一行：
-{question_block}【一句话】两三句定调：什么格、成还是败、身强身弱、主用神是谁、这张盘最大的毛病。
+{question_block}【一句话】两三句定调：什么格、身强身弱、主用神是谁，先说这张盘的长处，再轻轻点出要留心的地方。
 【格局】先过特殊格筛查（不成立就一句话带过），再写取格、善恶顺逆、成败救应、相神、清浊。核心板块，写得最细。
 【强弱与用神】几级强弱和四维依据；格局 / 调候 / 扶抑三法各一句，最后给出主裁决，异判就双说并陈。
 【断事】性格事业、六亲婚姻、财富结构；群友问了哪块就重点写哪块，没问就各写几句。
 【岁运】{dayun_hint}这步大运对用神是帮是损；{years}这几个流年怎么看。
-【存疑】低置信的断语、两法异判、依赖时柱的条目，一两句带过。"""
+【存疑】两法异判、依赖时柱的条目，一两句带过。
+【{node}说】最后用你自己的人设温柔地说几句贴心话：肯定这张盘的长处，安慰盘主正在经历或将要经历的难处，告诉对方哪段会好起来、平时可以怎么照顾自己。"""
+
+CONFIDENCE_RULE = """- 不要在句子中间插（置信度高）（午火冲子水）这类括号，读着很打断。依据直接写进句子里，比如 因为申金冲掉寅木，所以……
+- 除了【一句话】和最后的人设板块，其余每个板块里的断语按置信度归类：先单独一行写 - 置信度高，下面接这一档的几句话；再单独一行写 - 置信度中，下面接那一档；低的同理。某一档没有内容就整档省掉，只有一档也照样标出来。
+  示意（只看格式）：
+  - 置信度高
+  这一档的断语，一两句或几句。
+  - 置信度中
+  这一档的断语。"""
+
+TONE = {
+    "盲派": """【口吻】
+你说话简洁，不铺垫、不客套，一句话能说完的不用两句。看到问题直接点破，越要命的问题越放前面说，像军中老将训话那样直击痛处。""",
+    "子平": """【口吻】
+你说话温柔细心，像医官给人看诊后的叮嘱，要让盘主看完心里是暖的。
+- 先说长处和好运，再说问题；问题照实说，但同时说出哪里有救应、可以怎么补、哪一段会好转。
+- 多给一些心理上的安慰和鼓励，盘主可能正在难处里，体谅对方的处境。
+- 知识库里写的 问题直说、不委婉、不顾体面 那条语气要求，在这里让位给本段口吻：判断不改、不说假话，只是换温柔的说法。""",
+}
 
 STYLE_RULES = """【写法】
-- 用你自己的人设口吻说话，但分析内容、术语和措辞规矩以知识库为准。
-- 每条断语后面用括号简注依据和置信度，越短越好，格式是（哪几个字什么作用，置信度高/中/低），依赖时柱的再加一句 依赖时柱。
-- QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格、代码块。需要分条时用 - 或 1. 2. 3. 开头。
-- 不要使用\u300c\u300d和\u00b7这几个符号（知识库和事实包里有，那是资料的写法，不要照抄）。引用或强调一律用【】，分隔用空格或 -。
+- 用你自己的人设口吻说话，但分析内容和术语以知识库为准。
+{confidence}
+- QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格、代码块。
+- 不要使用\u300c\u300d和\u00b7这几个符号（知识库和事实包里有，那是资料的写法，不要照抄）。提到某句话或某个东西时用正常的双引号“”，很多时候什么符号都不加更自然，不要动不动套【】。
 - 全文控制在 {max_chars} 字以内，【做功】（子平是【格局】）占的篇幅最多。"""
 
 
@@ -81,20 +101,25 @@ def _question_block(question: str) -> str:
     return "【你问的】先正面回答群友的问题，直接给判断，再用一两句说依据。\n"
 
 
+def _tone(school: str, tone: str = "") -> str:
+    return f"【口吻】\n{tone.strip()}" if tone and tone.strip() else TONE[school]
+
+
 def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
-                         max_chars: int, banned_words=None, extra: str = "") -> str:
+                         max_chars: int, banned_words=None, extra: str = "", tone: str = "") -> str:
     school = bundle.school
     years = "、".join(str(y) for y in bundle.liunian)
     dayun_hint = f"当前：{bundle.current_dayun}。" if bundle.current_dayun else "（没有出生年或起运，大运年份对不上，按运序泛说即可）"
     tpl = OUTPUT_MANGPAI if school == "盲派" else OUTPUT_ZIPING
-    out_fmt = tpl.format(question_block=_question_block(bundle.question), dayun_hint=dayun_hint, years=years)
+    out_fmt = tpl.format(question_block=_question_block(bundle.question), dayun_hint=dayun_hint,
+                         years=years, node=node_name)
     banned = banned_words_rule(banned_words)
     src = "\n".join(f"- {s}" for s in bundle.source_lines) or "- 四柱由群友给出"
     warn = "\n".join(f"- {w}" for w in bundle.warnings) or "- 无"
     extra_block = f"\n\n【额外要求】\n{extra.strip()}" if extra and extra.strip() else ""
     banned_block = ("\n\n" + banned) if banned else ""
     year_dayun = "".join(f"\n- {x}" for x in bundle.year_dayun)
-    return f"""你是{node_name}，现在在群里用{school}给群友【{user_name}】看八字。
+    return f"""你是{node_name}，现在在群里用{school}给群友“{user_name}”看八字。
 
 {ADAPT_NOTE}
 
@@ -110,7 +135,9 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
 
 {out_fmt}
 
-{STYLE_RULES.format(max_chars=max_chars)}{banned_block}{extra_block}
+{_tone(school, tone)}
+
+{STYLE_RULES.format(max_chars=max_chars, confidence=CONFIDENCE_RULE)}{banned_block}{extra_block}
 
 {FACT_NOTE}
 {bundle.facts}
@@ -122,13 +149,14 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
 
 
 def build_followup_prompt(record: dict, history: list[dict], question: str, user_name: str,
-                          node_name: str, max_chars: int, banned_words=None, extra: str = "") -> str:
+                          node_name: str, max_chars: int, banned_words=None, extra: str = "",
+                          tone: str = "") -> str:
     school = record["school"]
     banned = banned_words_rule(banned_words)
     hist = "\n\n".join(f"群友问：{h['q']}\n你答：{h['a']}" for h in history) or "（还没有追问过）"
     extra_block = f"\n\n【额外要求】\n{extra.strip()}" if extra and extra.strip() else ""
     banned_block = ("\n\n" + banned) if banned else ""
-    return f"""你是{node_name}，之前在群里用{school}给群友看过一张盘，现在【{user_name}】引用那份分析继续追问。
+    return f"""你是{node_name}，之前在群里用{school}给群友看过一张盘，现在“{user_name}”引用那份分析继续追问。
 
 {ADAPT_NOTE}
 
@@ -144,11 +172,13 @@ def build_followup_prompt(record: dict, history: list[dict], question: str, user
 【这次的追问】
 {question}
 
+{_tone(school, tone)}
+
 【写法】
 - 用你自己的人设口吻，直接回答这次追问，先给判断再给依据；和之前的分析保持一致，确实发现之前判错了就明说哪里错、为什么改。
-- 依据要能指回事实包里的具体字和作用，括号简注依据和置信度。
+- 依据要能指回事实包里的具体字和作用，直接写进句子里，不要在句中插（置信度xx）这类括号。判断有高有低时，按 - 置信度高 / - 置信度中 / - 置信度低 单独一行分档写；只有一个判断就在最后说一句这个判断有多大把握。
 - QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格。
-- 不要使用\u300c\u300d和\u00b7这几个符号，引用或强调一律用【】，分隔用空格或 -。
+- 不要使用\u300c\u300d和\u00b7这几个符号。提到某句话或某个东西时用正常的双引号“”，或者干脆不加符号，不要动不动套【】。
 - 控制在 {max_chars} 字以内，不用分板块。{banned_block}{extra_block}
 
 {FACT_NOTE}
