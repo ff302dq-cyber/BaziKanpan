@@ -79,6 +79,47 @@ def _stem_mismatch(pillars: list[str]) -> str:
     return ""
 
 
+# 十二长生：火土同宫，阳顺阴逆（戊同丙长生寅，己同丁长生酉）
+CS_STAGES = ["长生", "沐浴", "冠带", "临官", "帝旺", "衰", "病", "死", "墓", "绝", "胎", "养"]
+CS_START = dict(zip(STEMS, "亥午寅酉寅酉巳子申卯"))
+
+
+def cs_stage(stem: str, branch: str) -> str:
+    start, b = BRANCHES.index(CS_START[stem]), BRANCHES.index(branch)
+    yang = STEMS.index(stem) % 2 == 0
+    return CS_STAGES[(b - start) % 12 if yang else (start - b) % 12]
+
+
+def dayun_gz(pillars: list[str], gender: str, birth_year: int, qiyun: int, year: int) -> str:
+    age = year - birth_year
+    if age < qiyun:
+        return ""
+    yang = STEMS.index(pillars[0][0]) % 2 == 0
+    forward = (yang and gender == "男") or (not yang and gender == "女")
+    step = (age - qiyun) // 10 + 1
+    mi = _gz_index(pillars[1])
+    return _gz(mi + step if forward else mi - step)
+
+
+def changsheng_table(pillars: list[str], extra: list[tuple[str, str]], extra_stems: list[str] = ()) -> str:
+    """盘里每个天干（再加大运流年的天干）在四柱地支和大运流年地支上的十二长生"""
+    stems = list(dict.fromkeys([p[0] for p in pillars] + list(extra_stems)))
+    cols = [(f"{pos}支{p[1]}", p[1]) for pos, p in zip("年月日时", pillars)] + extra
+    lines = [
+        "## 补充：十二长生速查（代码算的，以此为准）",
+        "",
+        "口径：火土同宫、阳顺阴逆。戊同丙（长生寅、禄巳、刃午、墓戌），己同丁（长生酉、禄午、墓丑）。",
+        "事实包里如果另有同生同死的一行，只作参考，主口径按这张表。表里没有的组合不要自己推。",
+        "",
+        "| 天干 | " + " | ".join(c[0] for c in cols) + " |",
+        "|---|" + "---|" * len(cols),
+    ]
+    for s in stems:
+        tag = "日主" if s == pillars[2][0] else ("" if any(s == p[0] for p in pillars) else "（运岁）")
+        lines.append(f"| {s}{tag} | " + " | ".join(cs_stage(s, c[1]) for c in cols) + " |")
+    return "\n".join(lines)
+
+
 def current_dayun(pillars: list[str], gender: str, birth_year: int, qiyun: int, year: int) -> str:
     """按【年份差】口径找某一年所在的大运"""
     age = year - birth_year
@@ -209,7 +250,20 @@ async def build_bundle(req: ChartRequest, school: str, now_year: int, now_month:
     if code != 0 or not out.strip():
         msg = (err or out).strip().splitlines()
         raise ChartError("事实包没算出来：" + (msg[-1] if msg else "未知原因"))
-    b.facts = out.strip()
+    extra, extra_stems = [], []
+    if b.birth_year and b.qiyun is not None:
+        seen = set()
+        for y in years:
+            gz = dayun_gz(b.pillars, b.gender, b.birth_year, b.qiyun, y)
+            if gz and gz not in seen:
+                seen.add(gz)
+                extra.append((f"运{gz}", gz[1]))
+                extra_stems.append(gz[0])
+    for y in years:
+        gz = _gz((y - 4) % 60)
+        extra.append((f"{y}年{gz}", gz[1]))
+        extra_stems.append(gz[0])
+    b.facts = out.strip() + "\n\n" + changsheng_table(b.pillars, extra, extra_stems)
     # 盘头要发给群友：脚本和引擎里的直角引号、间隔点换掉
     b.warnings = [_tidy(w) for w in b.warnings]
     b.source_lines = [_tidy(x) for x in b.source_lines]
