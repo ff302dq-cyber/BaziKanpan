@@ -1,0 +1,74 @@
+{
+  "school": {
+    "description": "流派",
+    "type": "string",
+    "hint": "庚装【盲派】（指令 /mp），己装【子平】（指令 /zp）。另一个指令会被安静吞掉，两位在同一个群也不会抢答",
+    "options": ["盲派", "子平"],
+    "default": "盲派"
+  },
+  "provider_id": {
+    "description": "看盘用的模型",
+    "type": "string",
+    "hint": "提示词带整套技能全文，大约两三万字，建议选上下文长、推理稳的模型；留空跟随当前会话模型",
+    "default": "",
+    "_special": "select_provider"
+  },
+  "forward_node_name": {
+    "description": "合并转发节点显示名",
+    "type": "string",
+    "hint": "留空时盲派显示【庚】，子平显示【己】",
+    "default": ""
+  },
+  "max_chars": {
+    "description": "首次分析的字数上限",
+    "type": "int",
+    "hint": "写进提示词让模型控制篇幅，不会硬截断",
+    "default": 1800
+  },
+  "show_header": {
+    "description": "合并转发第一段显示盘头",
+    "type": "bool",
+    "hint": "四柱、出生年和起运怎么来的、当前大运、存疑提醒，几行字",
+    "default": true
+  },
+  "ack_text": {
+    "description": "收到盘后的提示语",
+    "type": "string",
+    "hint": "模型要想一会儿，可以先回一句，比如【看着呢，稍等】；留空不发",
+    "default": ""
+  },
+  "followup_enabled": {
+    "description": "允许引用分析继续追问",
+    "type": "bool",
+    "hint": "群里要引用那份合并转发并 @Bot（或带唤醒前缀）；私聊直接引用就行",
+    "default": true
+  },
+  "followup_same_user_only": {
+    "description": "只允许盘主本人追问",
+    "type": "bool",
+    "default": false
+  },
+  "followup_max_count": {
+    "description": "每张盘最多追问几次",
+    "type": "int",
+    "hint": "0 为不限",
+    "default": 5
+  },
+  "followup_max_chars": {
+    "description": "追问回答的字数上限",
+    "type": "int",
+    "default": 600
+  },
+  "extra_instructions": {
+    "description": "额外要求",
+    "type": "text",
+    "hint": "会原样附在提示词里，比如【对群友说话客气一点】【多讲讲行业】",
+    "default": ""
+  },
+  "banned_words": {
+    "description": "禁用词表",
+    "type": "list",
+    "hint": "写进提示词让模型避开，不做事后替换。带省略号的是句式（如 不是……而是……），单字词指作程度副词的用法（如 极）",
+    "default": ["不是……而是……", "极其", "极", "稳稳地", "精准地"]
+  }
+}

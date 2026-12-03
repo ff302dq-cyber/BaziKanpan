@@ -1,0 +1,10 @@
+name: astrbot_plugin_bazi_kanpan
+display_name: 八字看盘
+short_desc: 庚看盲派做功，己看子平格局。代码算事实包，整套看盘技能连同规则例子进提示词。
+desc: 发四柱或公历生日即可看盘，重分析不重排盘。只给四柱时自动反推出生年和起运；结果用合并转发分板块发出，可引用追问。按次计费走话费小账本。
+version: 1.0.1
+author: 菌菌
+repo: ""
+astrbot_version: ">=4.13.0"
+support_platforms:
+  - aiocqhttp
