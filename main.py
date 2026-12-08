@@ -170,7 +170,7 @@ class BaziKanpanPlugin(Star):
         return datetime.fromtimestamp(int(getattr(event.message_obj, "timestamp", 0) or time.time()), tz=SHANGHAI)
 
     def _header(self, user_name: str, title: str, bundle: ChartBundle) -> list[str]:
-        header = [f"【{user_name}】的盘 - {title}",
+        header = [f"【{user_name}】发来的盘 - {title}",
                   f"{'乾造' if bundle.gender == '男' else '坤造'}　{' '.join(bundle.pillars)}"]
         header += bundle.source_lines
         if bundle.current_dayun:
