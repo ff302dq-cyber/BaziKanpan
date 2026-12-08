@@ -30,7 +30,7 @@ from .core.prompt import build_followup_prompt, build_reading_prompt, split_sect
 from .core.store import ReadingStore
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 COMPARE_CMD = "dz"
@@ -286,6 +286,7 @@ class BaziKanpanPlugin(Star):
                 hits = guard.scan(json.dumps(card, ensure_ascii=False))
                 if hits:
                     card = _clean_card(card, hits)
+            card = mp.finish_card(card)
         return card, True
 
     async def _reading_mangpai(self, event, req: ChartRequest, bundle: ChartBundle, uid: str, user_name: str):
@@ -332,8 +333,9 @@ class BaziKanpanPlugin(Star):
 
     async def _enforce(self, event, answer: str, facts: str, card, build, apology: bool) -> str:
         """禁词兜底：命中就整篇重来一次；还命中就把命中的那几段打回改写；再不行删掉那一句"""
+        extra = _term_extra(card)
         answer = "\n\n".join(split_sections(answer))  # 先规整成和切段一致的样子，段号才对得上
-        hits = guard.scan(answer, facts, apology=apology)
+        hits = guard.scan(answer, facts, apology=apology, extra=extra)
         if not hits:
             return answer
         logger.info(f"[Bazi] 输出命中禁词，重新生成：{guard.describe(hits)}")
@@ -341,7 +343,7 @@ class BaziKanpanPlugin(Star):
         again = await self._llm(event, build(note), billed=False)
         if again:
             answer = "\n\n".join(split_sections(again))
-        hits = guard.scan(answer, facts, apology=apology)
+        hits = guard.scan(answer, facts, apology=apology, extra=extra)
         if not hits:
             return answer
         logger.info(f"[Bazi] 重新生成后仍命中，打回改写：{guard.describe(hits)}")
@@ -358,7 +360,7 @@ class BaziKanpanPlugin(Star):
             if fixed:
                 parts[i] = fixed.strip()
         answer = "\n\n".join(parts)
-        hits = guard.scan(answer, facts, apology=apology)
+        hits = guard.scan(answer, facts, apology=apology, extra=extra)
         if hits:
             logger.warning(f"[Bazi] 改写后仍命中，删掉相关句子：{guard.describe(hits)}")
             answer = guard.strip_sentences(answer, hits)
@@ -508,21 +510,32 @@ class BaziKanpanPlugin(Star):
                 update = u2
             return b2
 
-        hits = guard.scan(body, apology=True)
+        hits = guard.scan(body, apology=True, extra=_term_extra(card))
         if hits:
             note = f"上一次的回答里出现了{guard.describe(hits)}。这次一个都不许出现。"
             body = (await regen(note)) or body
-            hits = guard.scan(body, apology=True)
+            hits = guard.scan(body, apology=True, extra=_term_extra(card))
             if hits:
                 fixed = await self._llm(event, mp.build_rewrite_prompt(
                     body, guard.describe(hits), card, self._node_name(), apology=True), billed=False)
                 body = (fixed or body).strip()
-                hits = guard.scan(body, apology=True)
+                hits = guard.scan(body, apology=True, extra=_term_extra(card))
                 if hits:
                     body = guard.strip_sentences(body, hits)
         if is_owner and update:
             self.store.merge_archive(owner, record["pillars"], record["gender"], update)
         return body
+
+
+def _term_extra(card) -> tuple:
+    """主功和候选功里没有一个是制局，就不该出现捕神、贼神"""
+    if not card:
+        return ()
+    gongs = [card.get("主功") or {}] + [c for c in (card.get("候选功") or []) if isinstance(c, dict)]
+    if any(isinstance(g, dict) and g and mp.is_zhi(g) for g in gongs):
+        return ()
+    why = "这张盘没有制局，捕神贼神只用于制局"
+    return (("捕神", why), ("贼神", why))
 
 
 def _clean_card(card, hits):

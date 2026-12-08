@@ -53,8 +53,8 @@ def _sections(text: str) -> list[str]:
     return parts
 
 
-def scan(text: str, facts: str = "", apology: bool = False) -> list[Hit]:
-    """扫一遍，返回命中项。apology=True 时连道歉认错的话一起扫（追问用）"""
+def scan(text: str, facts: str = "", apology: bool = False, extra: tuple = ()) -> list[Hit]:
+    """扫一遍，返回命中项。apology=True 时连道歉认错的话一起扫（追问用）；extra 是 (词, 原因) 的额外禁词"""
     hits: list[Hit] = []
     terms = ZIPING_TERMS + (APOLOGY_TERMS if apology else ())
     lpats = lingshuo_patterns(facts) if facts else []
@@ -62,6 +62,9 @@ def scan(text: str, facts: str = "", apology: bool = False) -> list[Hit]:
         for t in terms:
             if t in sec:
                 why = "子平口径" if t in ZIPING_TERMS else "道歉认错的话"
+                hits.append(Hit(i, t, why))
+        for t, why in extra:
+            if t in sec:
                 hits.append(Hit(i, t, why))
         m = SECTION_RE.match(sec)
         if m and DOUBT_SECTION in m.group(1):
