@@ -6,7 +6,7 @@
 虚实指标、天干地支全部作用关系（带位置与远近）、墓库、旬空（年柱 + 日柱两查）、
 驿马、自合柱、夹、拱、连根警示、大运、流年引动扫描。
 
-脚本只列「事实」，不下吉凶结论。结论由看盘的人按 SKILL.md 流程去断。
+脚本只列“事实”，不下吉凶结论。结论由看盘的人按 SKILL.md 流程去断。
 
 用法示例：
   python3 paipan_facts.py --pillars "戊辰 己未 庚午 丁亥" --gender 男
@@ -51,10 +51,10 @@ NAYIN = {JIAZI[i]: NAYIN_NAMES[i // 2] for i in range(60)}
 
 POS = ["年", "月", "日", "时"]
 PALACE = {
-    "年": "祖上·长辈·远方｜少年(约1-18)｜身体:腿足四肢",
-    "月": "父母兄弟·单位·同事领导·学业｜青年(约18-35)｜身体:躯干",
-    "日": "日干=我；日支=配偶宫·现居·私产｜中年(约35-55)｜身体:脏腑心脑",
-    "时": "子女·晚辈学生下属·门户·车｜晚年(约55后)｜身体:头面官窍",
+    "年": "祖上-长辈-远方｜少年(约1-18)｜身体:腿足四肢",
+    "月": "父母兄弟-单位-同事领导-学业｜青年(约18-35)｜身体:躯干",
+    "日": "日干=我；日支=配偶宫-现居-私产｜中年(约35-55)｜身体:脏腑心脑",
+    "时": "子女-晚辈学生下属-门户-车｜晚年(约55后)｜身体:头面官窍",
 }
 
 # ── 天干关系
@@ -63,22 +63,22 @@ STEM_HE = {frozenset("甲己"): "土", frozenset("乙庚"): "金", frozenset("�
 STEM_CHONG = [frozenset(p) for p in ("甲庚", "乙辛", "丙壬", "丁癸")]
 
 # ── 地支关系（本派口径）
-LIUHE = {frozenset("子丑"): "合中带克·合制(略逊)", frozenset("寅亥"): "合制效率较低",
-         frozenset("卯戌"): "合中带克·合制(次高)", frozenset("辰酉"): "合制效率较低",
-         frozenset("巳申"): "合中带克·合制(最高)", frozenset("午未"): "相生之合·不作制论"}
+LIUHE = {frozenset("子丑"): "合中带克-合制(略逊)", frozenset("寅亥"): "合制效率较低",
+         frozenset("卯戌"): "合中带克-合制(次高)", frozenset("辰酉"): "合制效率较低",
+         frozenset("巳申"): "合中带克-合制(最高)", frozenset("午未"): "相生之合-不作制论"}
 ANHE = {frozenset("寅丑"): "暗合(寅丑,略差)", frozenset("午亥"): "暗合(午亥,次高)",
         frozenset("卯申"): "暗合(卯申,次高)"}
 SANHE = [("申子辰", "水"), ("亥卯未", "木"), ("寅午戌", "火"), ("巳酉丑", "金")]
 SANHUI = [("寅卯辰", "木"), ("巳午未", "火"), ("申酉戌", "金"), ("亥子丑", "水")]
-CHONG = {frozenset("子午"): "子午冲(须一方之党压倒另一方)", frozenset("卯酉"): "卯酉冲(须一方之党压倒另一方·金克木单向)",
-         frozenset("寅申"): "寅申冲(效率次高·金克木单向)", frozenset("巳亥"): "巳亥冲(效率次高)",
-         frozenset("辰戌"): "辰戌冲(库冲·开库/制库·效率最高档)", frozenset("丑未"): "丑未冲(库冲·开库/制库·效率最高档)"}
-CHUAN = {frozenset("子未"): "子未穿(相克带穿·最重·可相制)", frozenset("卯辰"): "卯辰穿(相克带穿·最重·可相制)",
-         frozenset("酉戌"): "酉戌穿(相克带穿·最重·可相制)", frozenset("丑午"): "丑午穿(相生来穿·力大·可相制)",
-         frozenset("寅巳"): "寅巳穿(相生来穿·只伤不制)", frozenset("申亥"): "申亥穿(最弱·相生不能制)"}
-PO = {frozenset("子卯"): "子卯破(本派以破论·非刑)", frozenset("卯午"): "卯午破"}
+CHONG = {frozenset("子午"): "子午冲(须一方之党压倒另一方)", frozenset("卯酉"): "卯酉冲(须一方之党压倒另一方-金克木单向)",
+         frozenset("寅申"): "寅申冲(效率次高-金克木单向)", frozenset("巳亥"): "巳亥冲(效率次高)",
+         frozenset("辰戌"): "辰戌冲(库冲-开库/制库-效率最高档)", frozenset("丑未"): "丑未冲(库冲-开库/制库-效率最高档)"}
+CHUAN = {frozenset("子未"): "子未穿(相克带穿-最重-可相制)", frozenset("卯辰"): "卯辰穿(相克带穿-最重-可相制)",
+         frozenset("酉戌"): "酉戌穿(相克带穿-最重-可相制)", frozenset("丑午"): "丑午穿(相生来穿-力大-可相制)",
+         frozenset("寅巳"): "寅巳穿(相生来穿-只伤不制)", frozenset("申亥"): "申亥穿(最弱-相生不能制)"}
+PO = {frozenset("子卯"): "子卯破(本派以破论-非刑)", frozenset("卯午"): "卯午破"}
 XING3 = ["寅巳申", "丑未戌"]
-XING2_LIB = {frozenset("未戌"): "未戌刑(刑库·效率最高档)", frozenset("丑戌"): "丑戌刑(刑库·效率最高档)"}
+XING2_LIB = {frozenset("未戌"): "未戌刑(刑库-效率最高档)", frozenset("丑戌"): "丑戌刑(刑库-效率最高档)"}
 GONG = [("亥未", "卯", "木"), ("寅戌", "午", "火"), ("巳丑", "酉", "金"), ("申辰", "子", "水")]
 ZIHE = {"丁亥": "地支能合克天干", "己亥": "地支能合克天干", "辛巳": "地支能合克天干",
         "癸巳": "地支能合克天干", "壬午": "自合", "甲午": "自合", "戊子": "自合",
@@ -142,20 +142,20 @@ def normalize(raw: str):
     if len(parts) == 1 and len(parts[0]) == 8:
         parts = [parts[0][i:i + 2] for i in range(0, 8, 2)]
     if len(parts) != 4 or any(len(p) != 2 for p in parts):
-        sys.exit("四柱格式不对：请写成「甲子 乙丑 丙寅 丁卯」这样四组干支。")
+        sys.exit("四柱格式不对：请写成“甲子 乙丑 丙寅 丁卯”这样四组干支。")
     out = []
     for k, p in enumerate(parts):
         s, b = p[0], p[1]
         if s not in STEMS and s in FIX_STEM:
-            notes.append(f"{POS[k]}干「{s}」按形近字校正为「{FIX_STEM[s]}」")
+            notes.append(f"{POS[k]}干“{s}”按形近字校正为“{FIX_STEM[s]}”")
             s = FIX_STEM[s]
         if b not in BRANCHES and b in FIX_BRANCH:
-            notes.append(f"{POS[k]}支「{b}」按形近字校正为「{FIX_BRANCH[b]}」")
+            notes.append(f"{POS[k]}支“{b}”按形近字校正为“{FIX_BRANCH[b]}”")
             b = FIX_BRANCH[b]
         if s not in STEMS or b not in BRANCHES:
-            sys.exit(f"{POS[k]}柱「{p}」不是合法干支，请核对。")
+            sys.exit(f"{POS[k]}柱“{p}”不是合法干支，请核对。")
         if (s in YANG) != (b in YANG):
-            sys.exit(f"{POS[k]}柱「{s}{b}」阴阳不配（阳干只配阳支），四柱可能抄错了。")
+            sys.exit(f"{POS[k]}柱“{s}{b}”阴阳不配（阳干只配阳支），四柱可能抄错了。")
         out.append(s + b)
     return out, notes
 
@@ -170,13 +170,13 @@ def stem_relations(items):
         d = dist_word(ia, ib) if ia is not None and ib is not None else "运岁"
         key = frozenset(a + b)
         if key in STEM_HE:
-            rows.append(f"{la}{a}·{lb}{b}　五合（{d}）——只论合不论化；阳干合阴为「合财」、阴干合阳为「合官」")
+            rows.append(f"{la}{a}-{lb}{b}　五合（{d}）——只论合不论化；阳干合阴为“合财”、阴干合阳为“合官”")
         if key in STEM_CHONG:
-            rows.append(f"{la}{a}·{lb}{b}　天干四冲（{d}）——克且主变动")
+            rows.append(f"{la}{a}-{lb}{b}　天干四冲（{d}）——克且主变动；谁冲走谁、谁受损看判干冲必查的根气对比")
         ea, eb = STEM_ELEM[a], STEM_ELEM[b]
         for x, ex, lx, y, ey, ly in ((a, ea, la, b, eb, lb), (b, eb, lb, a, ea, la)):
             if CTRL[ex] == ey and key not in STEM_CHONG:
-                kind = "阳克阳·有情之克(制而可用)" if (x in YANG and y in YANG) else "带伤之克"
+                kind = "阳克阳-有情之克(制而可用)" if (x in YANG and y in YANG) else "带伤之克"
                 rows.append(f"{lx}{x} 克 {ly}{y}（{d}）——{kind}")
     return rows
 
@@ -188,20 +188,20 @@ def branch_relations(items):
         d = dist_word(ia, ib) if ia is not None and ib is not None else "运岁"
         if a == b:
             if a in "辰午酉亥":
-                rows.append(f"{la}{a}·{lb}{b}　同字（本派：辰午酉亥自刑不应验）")
+                rows.append(f"{la}{a}-{lb}{b}　同字（本派：辰午酉亥自刑不应验）")
             continue
         key = frozenset(a + b)
         for table, tag in ((LIUHE, "六合"), (ANHE, ""), (CHONG, ""), (CHUAN, ""), (PO, ""), (XING2_LIB, "")):
             if key in table:
-                rows.append(f"{la}{a}·{lb}{b}　{(tag + '·') if tag else ''}{table[key]}（{d}）")
+                rows.append(f"{la}{a}-{lb}{b}　{(tag + '-') if tag else ''}{table[key]}（{d}）")
         for trio, el in SANHE:
             if a in trio and b in trio:
                 mid = trio[1]
                 if mid in (a, b):
-                    rows.append(f"{la}{a}·{lb}{b}　半合{el}局（中神{mid}，{d}）——气归中神")
+                    rows.append(f"{la}{a}-{lb}{b}　半合{el}局（中神{mid}，{d}）——气归中神")
         for pair, missing, el in GONG:
             if key == frozenset(pair):
-                rows.append(f"{la}{a}·{lb}{b}　拱{el}局（虚拱{missing}，{d}）——只增势不计功；运岁补上{missing}即由虚转实")
+                rows.append(f"{la}{a}-{lb}{b}　拱{el}局（虚拱{missing}，{d}）——只增势不计功；运岁补上{missing}即由虚转实")
     return rows
 
 
@@ -257,7 +257,7 @@ def tomb_scan(pillars, day):
                 rows.append(f"　└ {lab2}支{b2}同属{el}，与{b}库同盘（入墓/出墓看远近、合冲与运岁）")
         cnt = sum(1 for _, b2 in brs if BRANCH_ELEM[b2] == el) + sum(1 for _, s2 in stems if STEM_ELEM[s2] == el)
         if cnt >= 2:
-            rows.append(f"　└ {el}字在局中见{cnt}个：符合「多而墓之」的条件，需结合远近判断")
+            rows.append(f"　└ {el}字在局中见{cnt}个：符合“多而墓之”的条件，需结合远近判断")
         opener = {"辰": "戌", "戌": "辰", "丑": "未", "未": "丑"}[b]
         if any(b2 == opener for _, b2 in brs):
             rows.append(f"　└ 局中有{opener}冲{b}：墓库被冲开（开库/制库）")
@@ -345,7 +345,49 @@ def chong_support(chars, a, b):
     ea, eb = STEM_ELEM[HIDDEN[a][0]], STEM_ELEM[HIDDEN[b][0]]
     sa, ga = party(chars, ea)
     sb, gb = party(chars, eb)
-    return f"判冲必查：{a}({ea})党 同类{sa}·生扶{ga}　vs　{b}({eb})党 同类{sb}·生扶{gb}（含冲者自身；党势悬殊才论冲坏，否则读冲动／冲起）"
+    return f"判冲必查：{a}({ea})党 同类{sa}-生扶{ga}　vs　{b}({eb})党 同类{sb}-生扶{gb}（含冲者自身；党势悬殊才论冲坏，否则读冲动／冲起）"
+
+
+def stem_power(stem, stems, branches):
+    """天干的根气与生扶。stems / branches: [(标签, 字)]，原局和在场的运岁一起给。
+    计分：本气根 3、中气余气根 1、同五行之干 2、生它的干或地支本气 1。"""
+    el = STEM_ELEM[stem]
+    roots, helps, score = [], [], 0
+    for lab, b in branches:
+        hid = HIDDEN[b]
+        if STEM_ELEM[hid[0]] == el:
+            roots.append(f"{lab}{b}(本气)")
+            score += 3
+        elif any(STEM_ELEM[h] == el for h in hid[1:]):
+            roots.append(f"{lab}{b}(余气)")
+            score += 1
+        elif GEN[STEM_ELEM[hid[0]]] == el:
+            helps.append(f"{lab}{b}")
+            score += 1
+    for lab, s2 in stems:
+        if STEM_ELEM[s2] == el:
+            helps.append(f"{lab}{s2}(同类)")
+            score += 2
+        elif GEN[STEM_ELEM[s2]] == el:
+            helps.append(f"{lab}{s2}")
+            score += 1
+    return roots, helps, score
+
+
+def stem_clash_support(a, la, b, lb, stems, branches):
+    """天干冲的根气对比：stems 里要去掉冲的双方自己"""
+    others = [(l, x) for l, x in stems if (l, x) not in ((la, a), (lb, b))]
+    ra, ha, sa = stem_power(a, others, branches)
+    rb, hb, sb = stem_power(b, others, branches)
+    def side(lab, x, r, h, sc):
+        return f"{lab}{x}({STEM_ELEM[x]}) 根={'、'.join(r) or '无'} 生扶={'、'.join(h) or '无'} 计{sc}分"
+    hi, lo = max(sa, sb), min(sa, sb)
+    if hi >= 4 and hi >= 2 * max(lo, 1):
+        win, lose = ((la + a, lb + b) if sa > sb else (lb + b, la + a))
+        verdict = f"悬殊：{win}冲走{lose}，{lose}受损"
+    else:
+        verdict = "势均：双方都被冲动，读变动、往来，不论谁吃亏"
+    return f"判干冲必查：{side(la, a, ra, ha, sa)}　vs　{side(lb, b, rb, hb, sb)}　→ {verdict}"
 
 
 def si_state(stems, brs):
@@ -368,9 +410,9 @@ def lingshuo(items):
     for (la, a), (lb, b) in itertools.combinations(items, 2):
         key = frozenset(a + b)
         if key in JUE:
-            rows.append(f"{la}{a}·{lb}{b}　绝：{JUE[key]}（苏派、面授笔记用；段派主断不认）")
+            rows.append(f"{la}{a}-{lb}{b}　绝：{JUE[key]}（苏派、面授笔记用；段派主断不认）")
         if key == frozenset("子巳"):
-            rows.append(f"{la}{a}·{lb}{b}　藏干戊癸合（传统暗合；段派不认，全藏干合会让66组里30组成暗合）")
+            rows.append(f"{la}{a}-{lb}{b}　藏干戊癸合（传统暗合；段派不认，全藏干合会让66组里30组成暗合）")
     return rows
 
 
@@ -421,11 +463,11 @@ def build(args):
                 if ss in ("正财", "偏财", "正官", "七杀"):
                     seat = "主位" if i >= 2 else "宾位"
                     vis = "透" if kind == "干" else "藏"
-                    cai_guan.append(f"{ss}{c}@{POS[i]}{kind}（{seat}·{vis}）")
+                    cai_guan.append(f"{ss}{c}@{POS[i]}{kind}（{seat}-{vis}）")
     w("- 财官落点：" + ("；".join(cai_guan) if cai_guan else "原局无财官（含藏干）"))
     w("")
 
-    w("## 三、禄·刃·原身·干支互通")
+    w("## 三、禄-刃-原身-干支互通")
     w("")
     brs = [p[1] for p in pillars]
     stems = [p[0] for p in pillars]
@@ -477,9 +519,15 @@ def build(args):
     for r in triple_scan([(POS[i] + "支", p[1]) for i, p in enumerate(pillars)]):
         w("- " + r)
     allchars = stems + brs
+    chart_st = [(POS[i] + "干", x) for i, x in enumerate(stems)]
+    chart_br = [(POS[i] + "支", x) for i, x in enumerate(brs)]
+    for i, j in itertools.combinations(range(4), 2):
+        if frozenset(stems[i] + stems[j]) in STEM_CHONG:
+            w(f"- {POS[i]}干{stems[i]}-{POS[j]}干{stems[j]}　" + stem_clash_support(
+                stems[i], POS[i] + "干", stems[j], POS[j] + "干", chart_st, chart_br))
     for i, j in itertools.combinations(range(4), 2):
         if frozenset(brs[i] + brs[j]) in CHONG:
-            w(f"- {POS[i]}支{brs[i]}·{POS[j]}支{brs[j]}　" + chong_support(allchars, brs[i], brs[j]))
+            w(f"- {POS[i]}支{brs[i]}-{POS[j]}支{brs[j]}　" + chong_support(allchars, brs[i], brs[j]))
     st = si_state(stems, brs)
     if st:
         w("- " + st)
@@ -518,7 +566,7 @@ def build(args):
         kong, head = xunkong(pillars[i])
         hit = [f"{POS[j]}支{b}" for j, b in enumerate(brs) if b in kong]
         w(f"- {POS[i]}柱{pillars[i]}属{head}旬，空{kong}：" + ("落空者 " + "、".join(hit) if hit else "本盘四支不落"))
-    w("- 提醒：落空先查「有无被填实的条件」（有根有生、被合、被刑冲引动、运岁填实），再决定是否按务虚/减等读。")
+    w("- 提醒：落空先查“有无被填实的条件”（有根有生、被合、被刑冲引动、运岁填实），再决定是否按务虚/减等读。")
     w("")
 
     w("## 八、驿马")
@@ -535,7 +583,7 @@ def build(args):
     if pillars[2] in LIANGEN:
         w(f"- ⚠ 日柱{pillars[2]}属连根之柱：其字被冲制则伤身，做功论在此让位于生死边界；运岁直冲此柱之年标红线，只提示不宜大动作，不下病寿断语。")
     else:
-        w("- 日柱不在连根清单内（仍需人工检查透干相生的「连体」）")
+        w("- 日柱不在连根清单内（仍需人工检查透干相生的“连体”）")
     w("")
 
     if args.gender:
@@ -628,6 +676,12 @@ def trigger(pillars, gz, label, ctx):
     for i, p in enumerate(pillars):
         if frozenset(p[1] + gz[1]) in CHONG:
             rows.append(f"{label}{gz[1]}冲{POS[i]}支{p[1]}　" + chong_support(allchars, p[1], gz[1]))
+    all_st = [(POS[i] + "干", p[0]) for i, p in enumerate(pillars)] + [(l, g[0]) for l, g in ctx] + [(label, gz[0])]
+    all_br = [(POS[i] + "支", p[1]) for i, p in enumerate(pillars)] + [(l, g[1]) for l, g in ctx] + [(label, gz[1])]
+    yun = {l for l, _ in ctx} | {label}
+    for (la, a), (lb, b) in itertools.combinations(all_st, 2):
+        if frozenset(a + b) in STEM_CHONG and (la in yun or lb in yun):
+            rows.append(f"{la}{a}冲{lb}{b}　" + stem_clash_support(a, la, b, lb, all_st, all_br))
     for x in lingshuo(chart_b + [(label, gz[1])]):
         if label in x:
             rows.append("另说：" + x)
@@ -667,7 +721,7 @@ def month_pillars(year):
 
 def main():
     ap = argparse.ArgumentParser(description="盲派看盘事实包")
-    ap.add_argument("--pillars", required=True, help="四柱，如「戊辰 己未 庚午 丁亥」")
+    ap.add_argument("--pillars", required=True, help="四柱，如“戊辰 己未 庚午 丁亥”")
     ap.add_argument("--gender", required=True, choices=["男", "女"])
     ap.add_argument("--birth-year", type=int, help="出生公历年（用于把大运岁数换成年份）")
     ap.add_argument("--qiyun", type=int, help="起运岁数（从排盘 App 抄）")

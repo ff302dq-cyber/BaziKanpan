@@ -1,4 +1,4 @@
-"""提示词：人设口吻 + 看盘技能全文（含规则里的例子）+ 代码事实包。"""
+"""提示词公共部分和子平的提示词（己看盘、庚的子平对照指令都用这里）。盲派两段式在 prompt_mp.py。"""
 from __future__ import annotations
 
 import re
@@ -38,9 +38,9 @@ def banned_words_rule(banned_words=None) -> str:
 
 ADAPT_NOTE = """【知识库怎么用】
 下面附的是看盘技能的全部文件：SKILL.md 和 references。规则、读法、规则里举的例子、措辞要求，全部照用；例子是用来对照读法的，碰到同类组合就按例子的读法来。
-这些文件原本写给【两个人一起看盘】的工作场景，以下部分在这里不适用，直接跳过：
+这些文件原本写给“两个人一起看盘”的工作场景，以下部分在这里不适用，直接跳过：
 - 运行脚本、读写文件、更新校准库、整理 Markdown 交给用户（事实包已经由代码算好附在后面，你不能也不用再跑任何东西）。
-- 【待校准清单】表格、【讨论规则】里的来回讨论。
+- “待校准清单”表格、“讨论规则”里的来回讨论。
 - 向群友索要四柱、排盘 App 截图（盘已经排好了；只有事实包里明确写了存疑的地方才提一句）。"""
 
 NO_GRADE = """【不评档次】
@@ -134,7 +134,7 @@ STYLE_RULES = """【写法】
 - 用你自己的人设口吻说话，但分析内容和术语以知识库为准。
 {confidence}
 - QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格、代码块。
-- 不要使用\u300c\u300d和\u00b7这几个符号（知识库和事实包里有，那是资料的写法，不要照抄）。提到某句话或某个东西时用正常的双引号“”，很多时候什么符号都不加更自然，不要动不动套【】。
+- 不要用直角引号和中间点（知识库和事实包里如果有，那是资料的写法，不要照抄）。提到某句话或某个东西时用中文双引号“”，很多时候什么符号都不加更自然。【】只用在板块名那一行。
 - 全文控制在 {max_chars} 字以内，{focus}占的篇幅最多。"""
 
 
@@ -151,8 +151,14 @@ def _tone(school: str, tone: str = "") -> str:
 QUESTION_REMIND = "群友问了具体的事，每个问题板块都要按 结论 依据 运岁 变数 四层写透，不许一两句打发。"
 
 
+COMPARE_NOTE = """【这是子平对照】
+群友用单独的指令要一份子平视角的对照。这一份只用子平的口径（格局、强弱、用神、调候）看，是另说，和盲派主断分开发。
+不要提盲派的做功、捕神贼神、结构卡，也不要拿子平的结论去评价盲派的结论。"""
+
+
 def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
-                         max_chars: int, banned_words=None, extra: str = "", tone: str = "") -> str:
+                         max_chars: int, banned_words=None, extra: str = "", tone: str = "",
+                         compare: bool = False) -> str:
     school = bundle.school
     years = "、".join(str(y) for y in bundle.liunian)
     dayun_hint = f"当前：{bundle.current_dayun}。" if bundle.current_dayun else "（没有出生年或起运，大运年份对不上，按运序泛说即可）"
@@ -171,11 +177,14 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
     extra_block = f"\n\n【额外要求】\n{extra.strip()}" if extra and extra.strip() else ""
     banned_block = ("\n\n" + banned) if banned else ""
     year_dayun = "".join(f"\n- {x}" for x in bundle.year_dayun)
-    return f"""你是{node_name}，现在在群里用{school}给群友“{user_name}”看八字。
+    title = (f"你是{node_name}，平时用盲派看盘，这次按群友【{user_name}】的要求，单独出一份子平视角的对照。"
+             if compare else f"你是{node_name}，现在在群里用{school}给群友【{user_name}】看八字。")
+    compare_block = f"\n\n{COMPARE_NOTE}" if compare else ""
+    return f"""{title}
 
 {ADAPT_NOTE}
 
-{_school_notes(school)}
+{_school_notes(school)}{compare_block}
 
 【这张盘】
 - 四柱：{' '.join(bundle.pillars)}（{'乾造' if bundle.gender == '男' else '坤造'}）
@@ -210,7 +219,7 @@ def build_followup_prompt(record: dict, history: list[dict], question: str, user
     hist = "\n\n".join(f"群友问：{h['q']}\n你答：{h['a']}" for h in history) or "（还没有追问过）"
     extra_block = f"\n\n【额外要求】\n{extra.strip()}" if extra and extra.strip() else ""
     banned_block = ("\n\n" + banned) if banned else ""
-    return f"""你是{node_name}，之前在群里用{school}给群友看过一张盘，现在“{user_name}”引用那份分析继续追问。
+    return f"""你是{node_name}，之前在群里用{school}给群友看过一张盘，现在【{user_name}】引用那份分析继续追问。
 
 {ADAPT_NOTE}
 
@@ -234,7 +243,7 @@ def build_followup_prompt(record: dict, history: list[dict], question: str, user
 - 用你自己的人设口吻，直接回答这次追问，先给判断再给依据；和之前的分析保持一致，确实发现之前判错了就明说哪里错、为什么改。
 - 依据要能指回事实包里的具体字和作用，直接写进句子里，不要在句中插（置信度xx）这类括号。判断有高有低时，按 - 置信度高 / - 置信度中 / - 置信度低 单独一行分档写；只有一个判断就在最后说一句这个判断有多大把握。
 - QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格。
-- 不要使用\u300c\u300d和\u00b7这几个符号。提到某句话或某个东西时用正常的双引号“”，或者干脆不加符号，不要动不动套【】。
+- 不要用直角引号和中间点。提到某句话或某个东西时用中文双引号“”，或者干脆不加符号。【】只用在板块名那一行。
 - 控制在 {max_chars} 字以内，不用分板块。{banned_block}{extra_block}
 
 {FACT_NOTE}

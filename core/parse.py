@@ -59,7 +59,7 @@ def parse_request(text: str) -> ChartRequest:
     s = " " + str(text or "").strip() + " "
 
     # 1. 出生年 / 起运。出生年先只记下来，等盘定了再核对：
-    #    盘后面的话很自由，【2023年生了孩子】这种也会撞上，和年柱对不上就留在问题里
+    #    盘后面的话很自由，“2023年生了孩子”这种也会撞上，和年柱对不上就留在问题里
     m_by = BIRTH_YEAR_RE.search(s)
     by_text = m_by.group(0) if m_by else ""
     by_val = int(m_by.group(1) or m_by.group(2)) if m_by else None
@@ -69,7 +69,7 @@ def parse_request(text: str) -> ChartRequest:
         s = s[: m.start()] + " " + s[m.end():]
 
     # 2. 四柱：连续四个干支（允许中间夹空格、年月日时字样、逗号）
-    #    盘前盘后都可能写别的干支（如【大运癸巳】【今年丙午】），找第一组紧挨着的四个
+    #    盘前盘后都可能写别的干支（如“大运癸巳”“今年丙午”），找第一组紧挨着的四个
     #    几组都挨着时，优先挑阴阳相配、月干时干合五虎遁五鼠遁的那组；都不合就用第一组，后面会指出抄错
     gz_all = list(GZ_RE.finditer(s))
     wins = []
@@ -87,7 +87,7 @@ def parse_request(text: str) -> ChartRequest:
                 req.fixes.append(f"{st}{br}→{st}{BRANCH_FIX[br]}")
                 br = BRANCH_FIX[br]
             if STEMS.index(st) % 2 != BRANCHES.index(br) % 2:
-                req.error = f"【{st}{br}】阴阳不配，不是合法的干支，检查一下有没有抄错字。"
+                req.error = f"“{st}{br}”阴阳不配，不是合法的干支，检查一下有没有抄错字。"
                 return req
             req.pillars.append(st + br)
         s = s[: picked[0].start()] + " " + re.sub(r"^[年月日时柱]+", "", s[picked[-1].end():])
@@ -130,7 +130,7 @@ def parse_request(text: str) -> ChartRequest:
             req.birth_year = by_val
             s = s.replace(by_text, " ", 1)
 
-    # 4. 性别：只认开头附近的独立词，避免把问题里的【男朋友】吃掉
+    # 4. 性别：只认开头附近的独立词，避免把问题里的“男朋友”吃掉
     tokens = s.split()
     rest = []
     for i, tok in enumerate(tokens):
@@ -173,3 +173,36 @@ def question_years(question: str, birth_year: int | None) -> list[int]:
         if y != birth_year and 1900 <= y <= 2100 and y not in out:
             out.append(y)
     return out[:3]
+
+
+def find_clock_time(text: str) -> str:
+    """四柱模式下从群友的话里找出生的钟表时间。要挨着出生、时辰这类字眼，免得把“8点上班”当成出生时间。"""
+    for t in TIME_RE.finditer(text or ""):
+        around = text[max(0, t.start() - 8): t.end() + 6]
+        if not re.search(r"出生|生的|生于|生在|时辰|钟表|北京时间|生人", around):
+            continue
+        hh = int(t.group(2))
+        mi = t.group(3) or t.group(4)
+        if t.group(1) in ("下午", "傍晚", "晚上", "夜里", "夜间") and hh < 12:
+            hh += 12
+        elif t.group(1) == "中午" and hh < 5:
+            hh += 12
+        minute = int(mi) if mi else (30 if "半" in t.group(0) else 0)
+        if hh <= 23 and minute <= 59:
+            return f"{hh:02d}:{minute:02d}"
+    return ""
+
+
+# 粗分大类：只认说得很明白的字眼，模糊的（比如“工作怎么样”）不算，交给模型从原话里判断
+CATEGORY_CUES = (
+    ("在读", r"在读|读研|研究生|读博|博士生|本科生|大学生|高中生|初中生|在校|学生党|考研|复读"),
+    ("自己做事", r"自由职业|接单|自己做|自己干|创业|开店|个体户?|做生意|自媒体|工作室|自雇"),
+    ("上班", r"上班族|在上班|上班了|在单位|体制内|公务员|国企|央企|事业单位|打工人?|入职|在公司"),
+)
+
+
+def detect_category(text: str) -> str:
+    for cat, pat in CATEGORY_CUES:
+        if re.search(pat, text or ""):
+            return cat
+    return ""

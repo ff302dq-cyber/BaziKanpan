@@ -2,7 +2,7 @@
   "school": {
     "description": "流派",
     "type": "string",
-    "hint": "庚装【盲派】（指令 /mp），己装【子平】（指令 /zp）。另一个指令会被安静吞掉，两位在同一个群也不会抢答",
+    "hint": "庚装“盲派”（指令 /mp，另有子平对照 /dz），己装“子平”（指令 /zp）。另一个指令会被安静吞掉，两位在同一个群也不会抢答",
     "options": [
       "盲派",
       "子平"
@@ -19,13 +19,13 @@
   "forward_node_name": {
     "description": "合并转发节点显示名",
     "type": "string",
-    "hint": "留空时盲派显示【庚】，子平显示【己】",
+    "hint": "留空时盲派显示“庚”，子平显示“己”",
     "default": ""
   },
   "max_chars": {
     "description": "首次分析的字数上限",
     "type": "int",
-    "hint": "写进提示词让模型控制篇幅，不会硬截断",
+    "hint": "没附问题时的整体分析。写进提示词让模型控制篇幅，不会硬截断；庚的结构卡另算",
     "default": 1800
   },
   "question_max_chars": {
@@ -40,10 +40,22 @@
     "hint": "四柱、出生年和起运怎么来的、当前大运、存疑提醒，几行字",
     "default": true
   },
+  "show_card": {
+    "description": "盲派显示结构卡",
+    "type": "bool",
+    "hint": "庚先锁结构卡（宾主、体用、主功、候选功、废神、净度）再断事，开着就把结构卡单独作为一段发出来；层次只存档不展示",
+    "default": true
+  },
+  "bill_every_call": {
+    "description": "每次模型调用都扣话费",
+    "type": "bool",
+    "hint": "庚看一次盘要调两次模型（结构卡、断事），命中禁词还会重来或改写。关着时一次看盘只扣第一次的钱；开着就每次调用都扣",
+    "default": false
+  },
   "ack_text": {
     "description": "收到盘后的提示语",
     "type": "string",
-    "hint": "模型要想一会儿，可以先回一句，比如【看着呢，稍等】；留空不发",
+    "hint": "模型要想一会儿，可以先回一句，比如“看着呢，稍等”；留空不发",
     "default": ""
   },
   "followup_enabled": {
@@ -77,7 +89,7 @@
   "extra_instructions": {
     "description": "额外要求",
     "type": "text",
-    "hint": "会原样附在提示词里，比如【对群友说话客气一点】【多讲讲行业】",
+    "hint": "会原样附在提示词里，比如“对群友说话客气一点”“多讲讲行业”",
     "default": ""
   },
   "banned_words": {

@@ -72,7 +72,7 @@ SEASON = {**dict.fromkeys("寅卯辰", "春"), **dict.fromkeys("巳午未", "夏
 GE_NAME = {"正官": "正官格", "七杀": "七杀格（偏官格）", "正财": "正财格", "偏财": "偏财格",
            "正印": "正印格（印绶格）", "偏印": "偏印格", "食神": "食神格", "伤官": "伤官格"}
 
-# 成败要点（真诠顺逆思路的速查，只做「原局有没有」自检，不代替裁决）
+# 成败要点（真诠顺逆思路的速查，只做“原局有没有”自检，不代替裁决）
 GE_CHECK = {
     "正官": [("财", "财生官（相神）", "+"), ("印", "印护官、化伤", "+"),
              ("伤官", "伤官见官（破）", "-"), ("七杀", "官杀混杂（浊）", "-")],
@@ -146,7 +146,7 @@ def normalize(raw: str):
         sys.exit("四柱格式不对，例：辛巳 庚寅 甲子 己巳")
     for p in parts:
         if p not in JIAZI:
-            sys.exit(f"「{p}」不是合法的六十甲子干支，请检查（阴阳干支要配对）")
+            sys.exit(f"“{p}”不是合法的六十甲子干支，请检查（阴阳干支要配对）")
     return parts
 
 
@@ -166,9 +166,9 @@ def stem_rel(items):
             (la, a), (lb, b) = items[i], items[j]
             pair = frozenset(a + b)
             if pair in STEM_HE:
-                out.append(f"{la}{a}·{lb}{b} 五合（合化{STEM_HE[pair]}须另验，默认只论合绊）")
+                out.append(f"{la}{a}-{lb}{b} 五合（合化{STEM_HE[pair]}须另验，默认只论合绊）")
             if pair in STEM_CHONG:
-                out.append(f"{la}{a}·{lb}{b} 相冲")
+                out.append(f"{la}{a}-{lb}{b} 相冲")
     return out
 
 
@@ -180,26 +180,26 @@ def branch_rel(items):
             pair = frozenset(a + b)
             if a == b:
                 if a in ZIXING:
-                    out.append(f"{la}{a}·{lb}{b} 自刑")
+                    out.append(f"{la}{a}-{lb}{b} 自刑")
                 continue
             if pair in LIUHE:
-                out.append(f"{la}{a}·{lb}{b} 六合（合{LIUHE[pair]}，化否另验）")
+                out.append(f"{la}{a}-{lb}{b} 六合（合{LIUHE[pair]}，化否另验）")
             if pair in CHONG:
-                out.append(f"{la}{a}·{lb}{b} 六冲")
+                out.append(f"{la}{a}-{lb}{b} 六冲")
             if pair in HAI:
-                out.append(f"{la}{a}·{lb}{b} 六害")
+                out.append(f"{la}{a}-{lb}{b} 六害")
             if pair in PO:
-                out.append(f"{la}{a}·{lb}{b} 相破")
+                out.append(f"{la}{a}-{lb}{b} 相破")
             if pair == frozenset("子卯"):
-                out.append(f"{la}{a}·{lb}{b} 子卯刑")
+                out.append(f"{la}{a}-{lb}{b} 子卯刑")
             for tri in XING3:
                 if a in tri and b in tri:
-                    out.append(f"{la}{a}·{lb}{b} 同属{tri}三刑之二")
+                    out.append(f"{la}{a}-{lb}{b} 同属{tri}三刑之二")
             for grp, el in SANHE:
                 if a in grp and b in grp and grp[1] in (a + b):
-                    out.append(f"{la}{a}·{lb}{b} {grp}半合{el}（含中神）")
+                    out.append(f"{la}{a}-{lb}{b} {grp}半合{el}（含中神）")
                 elif a in grp and b in grp:
-                    out.append(f"{la}{a}·{lb}{b} {grp}拱合{el}（缺中神{grp[1]}，力弱）")
+                    out.append(f"{la}{a}-{lb}{b} {grp}拱合{el}（缺中神{grp[1]}，力弱）")
     return out
 
 
@@ -320,7 +320,7 @@ def build(args):
     drain = 0.8 * len(opp) + 0.5 * (4 - sup_br)
     lean = "偏强" if support - drain > 1.2 else ("偏弱" if support - drain < -0.5 else "接近中和")
     w(f"- 启发式倾向：**{lean}**（扶力 {support:.1f} 对 克泄耗 {drain:.1f}）。这是线索，请按 references/02 的四维、六级口径人工复核，"
-      "尤其注意「失令而根重」「得令而满局克泄」两种反例。")
+      "尤其注意“失令而根重”“得令而满局克泄”两种反例。")
     w("")
 
     # 五 取格
@@ -352,7 +352,7 @@ def build(args):
         for i, s in cand2:
             w(f"  - {POS[i]}干 {s}{shishen(day, s)}，根气 {root_index[i]:.1f}")
         if not cand2:
-            w("  - 无透出可用之神，看支中暗藏及会局，必要时按「月令无格勿硬取」处理。")
+            w("  - 无透出可用之神，看支中暗藏及会局，必要时按“月令无格勿硬取”处理。")
         primary = cand2[0][1] if cand2 else None
     else:
         if candidates:
@@ -371,7 +371,7 @@ def build(args):
                 w(f"- 月令藏干均未透：按{note} {h0}{shishen(day, h0)} 取格 → 候选 **{GE_NAME[shishen(day, h0)]}**（未透，力量与清纯度待议）")
                 primary = h0
             else:
-                w(f"- 月令 {month_br} 所藏皆为比劫：禄刃比劫不取格，按「月令无格勿硬取」处理，看透出之财官食伤。")
+                w(f"- 月令 {month_br} 所藏皆为比劫：禄刃比劫不取格，按“月令无格勿硬取”处理，看透出之财官食伤。")
                 primary = None
     mb_sets = []
     for grp, el in SANHE + SANHUI:
@@ -422,7 +422,7 @@ def build(args):
             g = group_of(shishen(day, HIDDEN[b][0]))
             cnt[g] = cnt.get(g, 0) + 1
         dom = max(cnt, key=cnt.get)
-        flags.append(f"疑似从格：日主全无根、无印比透干；局中势最盛者为 {dom}（{cnt}）。须验「满局一神、无印比暗生」。")
+        flags.append(f"疑似从格：日主全无根、无印比透干；局中势最盛者为 {dom}（{cnt}）。须验“满局一神、无印比暗生”。")
     elif not has_root:
         flags.append("日主地支无根，但有印比透干：不作真从，至多假从，优先按正格扶抑看。")
     for i in (1, 3):
@@ -440,7 +440,7 @@ def build(args):
     w("")
 
     # 七 调候
-    w("## 七、调候查表（穷通宝鉴·十干十二月）")
+    w("## 七、调候查表（穷通宝鉴-十干十二月）")
     w("")
     table = json.loads((Path(__file__).parent / "tiaohou.json").read_text(encoding="utf-8"))
     t = table[day + month_br]
@@ -467,7 +467,7 @@ def build(args):
         w(f"- {x}")
     w("")
     w("> 子平口径：合有合绊、合化两层，化须化神当令且无克破；冲以紧贴为重、遥隔为轻；"
-      "「冲库方发」是俗说，库中之物以透干为取用标准。")
+      "“冲库方发”是俗说，库中之物以透干为取用标准。")
     w("")
 
     # 九 神煞
@@ -516,7 +516,7 @@ def build(args):
             y0 = args.birth_year + start
             yrs = f"{y0}-{y0 + 10}"
         rel = branch_rel([("运", gz[1]), ("月", month_br)]) + branch_rel([("运", gz[1]), ("日", brs[2])])
-        rel_s = "；".join(r.replace("运" + gz[1] + "·", "") for r in rel) or "—"
+        rel_s = "；".join(r.replace("运" + gz[1] + "-", "") for r in rel) or "—"
         th = [c for c in t["用"] if c == gz[0] or c in HIDDEN[gz[1]]]
         w(f"| {n} | {gz} | {age} | {yrs} | {shishen(day, gz[0])} | {HIDDEN[gz[1]][0]}{shishen(day, HIDDEN[gz[1]][0])} | {rel_s} | {'、'.join(th) or '—'} |")
     w("")
@@ -568,10 +568,10 @@ def build(args):
 
 def main():
     ap = argparse.ArgumentParser(description="子平事实包")
-    ap.add_argument("--pillars", required=True, help="四柱，如「辛巳 庚寅 甲子 己巳」")
+    ap.add_argument("--pillars", required=True, help="四柱，如“辛巳 庚寅 甲子 己巳”")
     ap.add_argument("--gender", required=True, choices=["男", "女"])
     ap.add_argument("--birth-year", type=int, help="出生公历年（把大运岁数换成年份）")
-    ap.add_argument("--qiyun", type=int, help="起运岁数（按年份差：起运年 = 出生年 + 此数；paipan.py 输出的「X 岁」即可直接用）")
+    ap.add_argument("--qiyun", type=int, help="起运岁数（按年份差：起运年 = 出生年 + 此数；paipan.py 输出的“X 岁”即可直接用）")
     ap.add_argument("--dayun-count", type=int, default=8)
     ap.add_argument("--liunian", type=int, action="append", help="要扫描的流年，可多次给出")
     args = ap.parse_args()

@@ -1,19 +1,19 @@
 """
 大运与流年。
 
-大运是八字里唯一「随时间流动」的部分，也是最容易排错的部分 ——
-因为它的起点不是生日，而是「出生那一刻到最近一个节的距离」按
+大运是八字里唯一“随时间流动”的部分，也是最容易排错的部分 ——
+因为它的起点不是生日，而是“出生那一刻到最近一个节的距离”按
 **三日为一岁、一日为四月、一个时辰为十天**折算出来的一个将来的日期。
 
-★ 这条折算规则（而不是「生日当天起运」）是本模块最容易被人质疑、
+★ 这条折算规则（而不是“生日当天起运”）是本模块最容易被人质疑、
 也最经常被其他库实现错的地方。它意味着：
-    · 距离下一个节差 3 天出生的人，1 岁起到 11 岁走的是第 1 步大运；
-    · 距离差 15 天的人要到 5 岁才起运，前 5 年尚未进入第一步大运（本模块不计算小运/童限）；
+    - 距离下一个节差 3 天出生的人，1 岁起到 11 岁走的是第 1 步大运；
+    - 距离差 15 天的人要到 5 岁才起运，前 5 年尚未进入第一步大运（本模块不计算小运/童限）；
 
 方向规则也要说清楚：
     阳年男 / 阴年女 → 顺行（往时间后方的那个节数）
     阴年男 / 阳年女 → 逆行（往时间前方的那个节数）
-「阳年」指年干为甲丙戊庚壬。性别未知时无法起运，返回空并说明原因。
+“阳年”指年干为甲丙戊庚壬。性别未知时无法起运，返回空并说明原因。
 """
 
 from __future__ import annotations
@@ -70,12 +70,12 @@ class LiuNian:
 
 # 折算常量：三日起一岁、一日为四月、一个时辰（两小时）为十天。
 HOURS_PER_YEAR_EQUIV = 72.0    # 3 天
-HOURS_PER_MONTH_EQUIV = 6.0    # 1 天的 1/4 → 6 小时为一「月」
+HOURS_PER_MONTH_EQUIV = 6.0    # 1 天的 1/4 → 6 小时为一“月”
 DAYS_PER_HALF_HOUR = 5.0       # 1 小时 = 5 天
 
 
 def _add_years_months_days(d: date, years: int, months: int, days: int) -> date:
-    """日期加「年/月/日」三段增量，负责处理月末溢出（1/31 加一个月要落到 2/28）。"""
+    """日期加“年/月/日”三段增量，负责处理月末溢出（1/31 加一个月要落到 2/28）。"""
     total_months = d.month - 1 + months
     y = d.year + years + total_months // 12
     m = total_months % 12 + 1
@@ -103,7 +103,7 @@ def compute_dayun(chart: Chart, count: int = 8) -> Tuple[QiYunInfo, Tuple[DaYun,
     # 顺行看之后的节，逆行看之前的节
     term_used: Optional[TermMoment] = chart.next_term if forward else chart.prev_term
     if term_used is None:
-        raise ValueError("找不到用于起运的「节」")
+        raise ValueError("找不到用于起运的“节”")
 
     delta = (term_used.utc - chart.solar.moment_utc).total_seconds() if forward \
         else (chart.solar.moment_utc - term_used.utc).total_seconds()
@@ -123,7 +123,7 @@ def compute_dayun(chart: Chart, count: int = 8) -> Tuple[QiYunInfo, Tuple[DaYun,
     direction = "顺行" if forward else "逆行"
     ymd_desc = f"{years} 年 {months} 个月 {days} 天"
     summary = (
-        f"出生{direction}，距「{term_used.name}」{total_hours/24:.4f} 天，"
+        f"出生{direction}，距“{term_used.name}”{total_hours/24:.4f} 天，"
         f"按三日为一岁折算，{ymd_desc}后起运（约 {qiyun_date}）。"
     )
     info = QiYunInfo(
@@ -162,7 +162,7 @@ def compute_liunian(chart: Chart, years: Sequence[int]) -> Tuple[LiuNian, ...]:
     """流年干支。取 `(公历年 - 4) % 60`，并提示切换点在立春。
 
     严格按节气切分流年的话，同一公历年的 1-2 月属于上一年干支；
-    这里是「整年」口径，也是命理界排流年表的通行做法。
+    这里是“整年”口径，也是命理界排流年表的通行做法。
     """
     day_stem = chart.day_master_stem
     birth_year = chart.birth.year

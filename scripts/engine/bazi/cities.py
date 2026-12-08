@@ -12,8 +12,8 @@ ziwei-doushu（`lib/ziwei/cities.ts`，该表按区县级整理，已与 IANA tz
 需自行换算到东八区，见 astro.apply_input_timezone）。
 
 ── 为什么市级条目排在区级前面 ──────────────────────────
-保留「北京」「上海」等市级条目在首位：老用户历史命盘存的可能就是它。
-同理，别顺手去重别名字的字典型索引 —— 同名区县（如「西安」在不同省）会互相覆盖。
+保留“北京”“上海”等市级条目在首位：老用户历史命盘存的可能就是它。
+同理，别顺手去重别名字的字典型索引 —— 同名区县（如“西安”在不同省）会互相覆盖。
 """
 
 from typing import Dict, List, Tuple
@@ -599,7 +599,7 @@ def build_flat_index() -> Dict[str, List[Tuple[QualifiedName, float]]]:
     for province, cities in PROVINCES.items():
         for name, lon in cities:
             push(name, f"{province}/{name}", lon)
-            # 去掉省名后缀再索引一次，让「广东」也能命中
+            # 去掉省名后缀再索引一次，让“广东”也能命中
             short = province
             for suffix in ("特别行政区", "维吾尔自治区", "壮族自治区", "回族自治区", "自治区", "省", "市"):
                 if short.endswith(suffix) and len(short) > len(suffix):
@@ -616,11 +616,11 @@ def lookup_city(name: str) -> List[Tuple[QualifiedName, float]]:
     """按名字查经度，返回**全部**命中项（含同名歧义），由调用方决定如何消歧。
 
     支持的写法，从最宽到最严：
-      · 城市名        -> 广州 / 朝阳
-      · 简写省/城市    -> 广东/广州 / 新疆/喀什
-      · 全限定名      -> 广东省/广州 / 新疆维吾尔自治区/喀什
+      - 城市名        -> 广州 / 朝阳
+      - 简写省/城市    -> 广东/广州 / 新疆/喀什
+      - 全限定名      -> 广东省/广州 / 新疆维吾尔自治区/喀什
 
-    同名歧义是真实存在的：全国有多个「西安」「城关」「新区」，
+    同名歧义是真实存在的：全国有多个“西安”“城关”“新区”，
     经度差最多能到 10° 以上（≈ 40 分钟真太阳时），足以换时辰。
     这里宁可返回多条让用户选，也不猜 —— 猜错了时柱就整个错了。
     """
@@ -632,7 +632,7 @@ def lookup_city(name: str) -> List[Tuple[QualifiedName, float]]:
     if hits:
         return hits
 
-    # 输入可能带行政区划后缀（「朝阳区」「/home/user」之类），逐级剥尾巴再试。
+    # 输入可能带行政区划后缀（“朝阳区”“/home/user”之类），逐级剥尾巴再试。
     # 例：北京市朝阳区 -> 北京市朝阳 -> 北京朝阳? 都不在表里时，最后退化按城市后缀匹配。
     for suffix in ("特别行政区", "维吾尔自治区", "壮族自治区", "回族自治区",
                    "自治区", "地区", "盟", "自治州", "市", "省", "县", "区", "旗", "镇"):
@@ -642,7 +642,7 @@ def lookup_city(name: str) -> List[Tuple[QualifiedName, float]]:
             if hits:
                 return hits
 
-    # 最后兜底：表里城市名是输入的前缀（「朝阳」匹配「朝阳区」→ 反向，用 startswith）
+    # 最后兜底：表里城市名是输入的前缀（“朝阳”匹配“朝阳区”→ 反向，用 startswith）
     return [(q, lon) for k, v in CITY_INDEX.items() if "/" not in k
             and k.startswith(key) for q, lon in v]
 

@@ -1,7 +1,7 @@
 """排盘引擎 —— 把出生时刻变成一整张八字盘。
 
 设计取向：**这个模块只做确定性的计算与规则查表，不做任何吉凶判断。**
-「命好命坏、该怎么断」交给上层拿着 `references/` 里的象义文档去组织语言。
+“命好命坏、该怎么断”交给上层拿着 `references/` 里的象义文档去组织语言。
 这样分工的好处是：排盘结果可复现、可 diff、可被人拿着《渊海子平》逐条质疑。
 
 一句话说清数据流：
@@ -34,7 +34,7 @@ from .constants import (
 LATE_ZISHI_RULES: Tuple[str, ...] = (
     "next-day",          # 日柱与时柱天干都按次日 —— 最通行，也是多数排盘 App 的默认值
     "current-day",       # 都用当日
-    "day-cur-time-next", # 日柱当日、时柱天干次日（俗称「夜子时」）
+    "day-cur-time-next", # 日柱当日、时柱天干次日（俗称“夜子时”）
     "all-current",       # 完全不做真太阳时跨日，也 不换 日柱
 )
 
@@ -57,7 +57,7 @@ class BirthInput:
     city_name: str = ""
     longitude: Optional[float] = None    # 不给就不做真太阳时校正
     tz_offset_hours: float = 8.0
-    dst_adjust: bool = False             # 夏令时是否由用户确认为「报的是夏令时读数」
+    dst_adjust: bool = False             # 夏令时是否由用户确认为“报的是夏令时读数”
     late_zishi_rule: str = DEFAULT_LATE_ZISHI_RULE
     liunian_years: Sequence[int] = ()
     term_offset_minutes: float = 0.0     # 仅用于节气误差敏感性比较，不是精度修正
@@ -117,7 +117,7 @@ class ShenShaHit:
 class StrengthBreakdown:
     """日主强弱：把每一分都摊开写。
 
-    市面上各种「强弱打分」互不相同，而且常常是个黑箱。这里唯一的优点是**可解释**——
+    市面上各种“强弱打分”互不相同，而且常常是个黑箱。这里唯一的优点是**可解释**——
     每一分来自哪一条都列出来，看不懂或不认同，直接改 `references/decisions.md` 里的权重。
     """
     total: float
@@ -131,7 +131,7 @@ class StrengthBreakdown:
 
 @dataclass
 class BoundaryWarning:
-    """出生时刻贴近某个「节」的告警 —— 这类人可能被排错月柱/年柱。"""
+    """出生时刻贴近某个“节”的告警 —— 这类人可能被排错月柱/年柱。"""
     term_name: str
     term_time: datetime
     distance_seconds: float
@@ -164,17 +164,17 @@ def _day_pillar_index(y: int, m: int, d: int) -> int:
     公式：`(JDN + 49) % 60`，其中 JDN = floor(JD@当日12:00 UT + 0.5)。
 
     这不是从某本书里抄来的口诀，是手工验证过两遍才敢写进来的：
-      · 2024-01-01 → JDN 2460311 → (2460311+49) % 60 = 0 → 甲子 ✓
-      · 2000-01-01 → JDN 2451545 → (2451545+49) % 60 = 54 → 戊午 ✓
+      - 2024-01-01 → JDN 2460311 → (2460311+49) % 60 = 0 → 甲子 ✓
+      - 2000-01-01 → JDN 2451545 → (2451545+49) % 60 = 54 → 戊午 ✓
     偏移量 +49 就是由这两组已知锚点反解出来的，改之前必须重新验证。
-    另有一致性校验：一年的日柱是连续的，任何改动都要保证「次日 = 本日+1」。
+    另有一致性校验：一年的日柱是连续的，任何改动都要保证“次日 = 本日+1”。
     """
     jdn = int(astro.gregorian_to_jd(y, m, d) + 0.5)
     return (jdn + 49) % 60
 
 
 def _year_pillar_index(birth_moment: datetime, candidates: Sequence[TermMoment]) -> Tuple[int, int]:
-    """由「上一个立春」定年柱，返回 (六十甲子序号, 那个立春所在的公历年)。"""
+    """由“上一个立春”定年柱，返回 (六十甲子序号, 那个立春所在的公历年)。"""
     best: Optional[TermMoment] = None
     for t in candidates:
         if t.name != "立春" or t.utc > birth_moment:
@@ -182,7 +182,7 @@ def _year_pillar_index(birth_moment: datetime, candidates: Sequence[TermMoment])
         if best is None or t.utc > best.utc:
             best = t
     if best is None:
-        # 极端情况：出生年份在候选窗口之外。退回到「按公历年」的粗糙处理，
+        # 极端情况：出生年份在候选窗口之外。退回到“按公历年”的粗糙处理，
         # 宁可给个粗糙答案也不抛异常 —— 上层有 warnings 机制兜底。
         lichun_year = birth_moment.year
     else:
@@ -193,7 +193,7 @@ def _year_pillar_index(birth_moment: datetime, candidates: Sequence[TermMoment])
 def month_stem_from_year(year_stem: int, month_branch: int) -> int:
     """五虎遁：由年干、月支推月干。
 
-    寅月月干 = (年干 × 2 + 2) % 10 —— 这是「五虎遁元」的直接写法：
+    寅月月干 = (年干 × 2 + 2) % 10 —— 这是“五虎遁元”的直接写法：
         甲己之年丙作首，乙庚之岁戊为头，丙辛之岁寻庚起，丁壬壬位顺行流，
         戊癸之年甲好求，正月建甲寅。
     之后每前进一个地支，天干也前进一位。
@@ -210,8 +210,8 @@ def month_stem_from_year(year_stem: int, month_branch: int) -> int:
 def hour_stem_from_day(day_stem: int, hour_branch: int) -> int:
     """五鼠遁：由日干、时支推时干。
 
-    子时时干 = (日干 × 2) % 10 —— 对应「甲己还加甲，乙庚丙作初，丙辛从戊起，
-    丁壬庚子居，戊癸何方发，壬子是真途」。其余时辰顺推。
+    子时时干 = (日干 × 2) % 10 —— 对应“甲己还加甲，乙庚丙作初，丙辛从戊起，
+    丁壬庚子居，戊癸何方发，壬子是真途”。其余时辰顺推。
     """
     return ((day_stem * 2) % 10 + hour_branch) % 10
 
@@ -259,7 +259,7 @@ _STEM_SUPPORT = {
 def month_power_of(day_element: str, season_element: str) -> str:
     """日主五行在某个月令下的旺相休囚死。
 
-    口诀：当令者旺，我生者相，生我者休，克我者囚，我克者死（「我」指当令五行）。
+    口诀：当令者旺，我生者相，生我者休，克我者囚，我克者死（“我”指当令五行）。
     """
     if day_element == season_element:
         return "旺"
@@ -277,7 +277,7 @@ def evaluate_strength(pillars: Dict[str, Pillar], day_stem: int) -> StrengthBrea
 
     ★ 必须说明白：这是**启发式**，不是任何权威版本的定式。
     身强弱存在不同判断方法，所用口径可能得到不同结论；本项目权重未独立校准。
-    本实现给的是一个 OpenMetrics 风格的加权和，目的不是「取代老师傅」，
+    本实现给的是一个 OpenMetrics 风格的加权和，目的不是“取代老师傅”，
     而是让 LLM 有一条能引用、能解释、且明确标注为启发式的线索。
     权重全部常量化，改起来只要动 `_MONTH_POWER_SCORE` 和 `_STEM_SUPPORT`。
     """
@@ -285,7 +285,7 @@ def evaluate_strength(pillars: Dict[str, Pillar], day_stem: int) -> StrengthBrea
     season = element_of_branch(pillars["month"].branch)
     power = month_power_of(day_element, season)
     month_score = _MONTH_POWER_SCORE[power]
-    labels = [f"月令得「{power}」：{month_score:+.0f} 分（{season}月，日主属{day_element}）"]
+    labels = [f"月令得“{power}”：{month_score:+.0f} 分（{season}月，日主属{day_element}）"]
 
     # 通根：四支藏干里有日主本气就算有根，按本气/中气/余气打折
     root_score = 0.0
@@ -298,7 +298,7 @@ def evaluate_strength(pillars: Dict[str, Pillar], day_stem: int) -> StrengthBrea
                 got = 10.0 * w * pos_bonus
                 root_score += got
                 labels.append(f"{p.name}{p.ganzhi} 藏日主{level}：{got:+.1f} 分")
-    # 上限保护：通根最多给到 30 分，避免某些盘「根满天下」把分数推到失真
+    # 上限保护：通根最多给到 30 分，避免某些盘“根满天下”把分数推到失真
     if root_score > 30.0:
         labels.append(f"通根累计 {root_score:.1f} 分，上限截为 30 分（启发式）")
     root_score = min(root_score, 30.0)
@@ -313,7 +313,7 @@ def evaluate_strength(pillars: Dict[str, Pillar], day_stem: int) -> StrengthBrea
         has_root = any(p.stem in hidden_stems_of(pillars[k].branch) for k in PILLAR_KEYS)
         got = base if has_root else base * 0.5
         stem_score += got
-        labels.append(f"{p.name}天干十神「{ss}」{'有根' if has_root else '无根'}：{got:+.1f} 分")
+        labels.append(f"{p.name}天干十神“{ss}”{'有根' if has_root else '无根'}：{got:+.1f} 分")
 
     total = month_score + root_score + stem_score
     verdict = "身强" if total >= 15 else ("身弱" if total <= -15 else "中和")
@@ -331,8 +331,8 @@ def evaluate_strength(pillars: Dict[str, Pillar], day_stem: int) -> StrengthBrea
 def collect_shen_sha(pillars: Dict[str, Pillar]) -> Tuple[ShenShaHit, ...]:
     """把全部神煞规则跑一遍，命中则记录出现在哪几柱。
 
-    神煞是「辅助信息」而非断语本身 —— 现代命理基本认同：神煞只能加重/削弱某个十神倾向，
-    不能单独断事。所以这里只负责「哪些神煞、落在哪柱」，不做好坏结论。
+    神煞是“辅助信息”而非断语本身 —— 现代命理基本认同：神煞只能加重/削弱某个十神倾向，
+    不能单独断事。所以这里只负责“哪些神煞、落在哪柱”，不做好坏结论。
     """
     hits: List[ShenShaHit] = []
     seen: Dict[str, List[str]] = {}
@@ -378,7 +378,7 @@ def build_chart(birth: BirthInput) -> Chart:
     """排一张八字盘。"""
     clock_local = datetime(birth.year, birth.month, birth.day, birth.hour, birth.minute)
 
-    # 夏令时：只有当用户明确说「报的是夏令时读数」时才往前拨回 1 小时。
+    # 夏令时：只有当用户明确说“报的是夏令时读数”时才往前拨回 1 小时。
     # 默认不动 —— 理由见 astro.CHINA_DST_RANGES 顶部的注释：
     # 我们无法知道用户报的是夏令时读数还是已经换算过的标准时。
     dst_note = ""
@@ -456,7 +456,7 @@ def build_chart(birth: BirthInput) -> Chart:
 
     prev_term, next_term = astro.find_surrounding_major_terms(solar.moment_utc, candidates)
     if prev_term is None:
-        raise ValueError("找不到出生时刻之前的「节」，可能是输入年份超出了引擎的可靠范围")
+        raise ValueError("找不到出生时刻之前的“节”，可能是输入年份超出了引擎的可靠范围")
     month_branch = dict(astro.MAJOR_TERM_MONTH_BRANCH)[prev_term.name]
     month_stem = month_stem_from_year(year_stem, month_branch)
     month_index = [i for i in range(60) if i % 10 == month_stem and i % 12 == month_branch][0]
@@ -484,7 +484,7 @@ def build_chart(birth: BirthInput) -> Chart:
                 distance_seconds=d,
                 affected=affected,
                 message=(
-                    f"出生时刻距「{term.name}」仅 {d/60:.1f} 分钟。"
+                    f"出生时刻距“{term.name}”仅 {d/60:.1f} 分钟。"
                     f"现有校准样本最大差约 13.8 分钟；±15 分钟仅为敏感性窗口，"
                     f"{affected}可能排错，请核对出生时间后再用。"
                 ),

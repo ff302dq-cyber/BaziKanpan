@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .parse import BRANCHES, STEMS, ChartRequest, question_years
+from .parse import BRANCHES, STEMS, ChartRequest, find_clock_time, question_years
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 FACT_SCRIPT = {"盲派": "paipan_facts.py", "子平": "ziping_facts.py"}
@@ -35,6 +35,11 @@ class ChartBundle:
     year_dayun: list[str] = field(default_factory=list)     # 每个关心流年落在哪步大运
     facts: str = ""
     question: str = ""
+    shi_doubt: bool = False                                  # 时柱存疑：依赖时柱的断语写成条件式
+    tail_notes: list[str] = field(default_factory=list)     # 代码追加在输出末尾的提醒
+    birth_place: str = ""                                    # 出生地（存校准档用）
+    clock_time: str = ""                                     # 钟表时间（存校准档用）
+    birth_date: str = ""                                     # 公历日期（给出了或反推出来的）
 
 
 async def _run(args: list[str], timeout: float = 40.0) -> tuple[int, str, str]:
@@ -53,7 +58,7 @@ async def _run(args: list[str], timeout: float = 40.0) -> tuple[int, str, str]:
 
 
 def _tidy(text: str) -> str:
-    return str(text).replace("\u300c", "【").replace("\u300d", "】").replace("\u00b7", " ")
+    return str(text).replace("\u300c", "“").replace("\u300d", "”").replace("\u00b7", "-")
 
 
 def _gz_index(gz: str) -> int:
@@ -121,7 +126,7 @@ def changsheng_table(pillars: list[str], extra: list[tuple[str, str]], extra_ste
 
 
 def current_dayun(pillars: list[str], gender: str, birth_year: int, qiyun: int, year: int) -> str:
-    """按【年份差】口径找某一年所在的大运"""
+    """按“年份差”口径找某一年所在的大运"""
     age = year - birth_year
     yang = STEMS.index(pillars[0][0]) % 2 == 0
     forward = (yang and gender == "男") or (not yang and gender == "女")
@@ -134,7 +139,62 @@ def current_dayun(pillars: list[str], gender: str, birth_year: int, qiyun: int, 
     return f"{year}年{age}岁，行第{step}步大运{gz}（{start}–{start + 9}）"
 
 
-async def _solar_to_pillars(req: ChartRequest, b: ChartBundle) -> None:
+async def _json(args: list[str]) -> dict:
+    code, out, _ = await _run(args)
+    try:
+        return json.loads(out) if code == 0 else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+async def _find_place(text: str, hint: str = "") -> dict:
+    """从群友的话里找出生地；找不到再用校准档里存过的"""
+    if text:
+        hit = await _json(["bzhelper.py", "findcity", "--text", text])
+        if hit.get("ok"):
+            return hit
+    if hint:
+        hit = await _json(["bzhelper.py", "city", "--name", hint])
+        if hit.get("ok") and hit.get("hits"):
+            q, lon = hit["hits"][0]
+            return {"ok": True, "name": hint, "qualified": q, "lon": lon}
+        hit = await _json(["bzhelper.py", "findcity", "--text", f"{hint}人"])
+        if hit.get("ok"):
+            return hit
+    return {}
+
+
+async def _check_hour(b: ChartBundle, date: str, clock: str, place: dict, from_pillars: bool) -> None:
+    """核对时柱：真太阳时换了时辰、离时辰交界不到 30 分钟都标存疑；远离东经 120 度的提醒一句"""
+    lon = place.get("lon") if place else None
+    if lon is None:
+        return
+    b.birth_place = b.birth_place or place.get("name", "")
+    if date and clock:
+        r = await _json(["bzhelper.py", "solar", "--date", date, "--time", clock, "--lon", str(lon)])
+        if r.get("ok"):
+            if from_pillars:
+                b.source_lines.append(f"按{place['name']}、钟表 {clock} 核对时柱：真太阳时约 {r['solar']}，{r['branch']}时")
+                if r["branch"] != b.pillars[3][1]:
+                    b.shi_doubt = True
+                    b.warnings.append(f"真太阳时落在{r['branch']}时，和给的时柱{b.pillars[3]}对不上（也可能排盘 App 已经校正过），时柱存疑")
+            if r["edge_minutes"] < 30:
+                b.shi_doubt = True
+                b.warnings.append(f"真太阳时 {r['solar']} 离时辰交界只差 {r['edge_minutes']} 分钟，时柱存疑")
+    if abs(lon - 120) >= 22.5 and not (date and clock and not from_pillars):
+        hours = abs(lon - 120) / 15
+        b.tail_notes.append(
+            f"提醒一句：出生地{place['name']}离东经 120 度远，北京时间和当地太阳时差了将近 {hours:.0f} 个小时，"
+            "按北京时间排的时柱可能差出一个多时辰。排盘时没按出生地校正过的话，时柱要再核一下。"
+        )
+    elif abs(lon - 120) >= 22.5:
+        b.tail_notes.append(
+            f"提醒一句：出生地{place['name']}离东经 120 度远，北京时间和当地太阳时差出一个多时辰，"
+            "这张盘已经按出生地换成真太阳时排了；要是拿别的 App 按北京时间排，时柱会对不上。"
+        )
+
+
+async def _solar_to_pillars(req: ChartRequest, b: ChartBundle, place_hint: str = "") -> None:
     city = ""
     if req.city_candidate:
         code, out, _ = await _run(["bzhelper.py", "city", "--name", req.city_candidate])
@@ -143,6 +203,10 @@ async def _solar_to_pillars(req: ChartRequest, b: ChartBundle) -> None:
                 city = req.city_candidate
         except json.JSONDecodeError:
             pass
+    if not city:
+        place = await _find_place(b.question, place_hint)
+        if place:
+            city = place["qualified"] if "/" in place.get("qualified", "") else place["name"]
     if city and b.question.startswith(city):
         b.question = b.question[len(city):].strip()
     args = ["paipan.py", "--date", req.date, "--time", req.time,
@@ -167,6 +231,12 @@ async def _solar_to_pillars(req: ChartRequest, b: ChartBundle) -> None:
         line += "，没给出生地（或城市表里查不到），按钟表时间排，未做真太阳时校正"
         b.warnings.append("没做真太阳时校正：出生时间离时辰交界近的话，时柱可能有出入")
     b.source_lines.append(line)
+    b.birth_date, b.clock_time = req.date, req.time
+    if city:
+        b.birth_place = city.split("/")[-1]
+        cond = data.get("排盘条件") or {}
+        if cond.get("经度") is not None:
+            await _check_hour(b, req.date, req.time, {"name": b.birth_place, "lon": float(cond["经度"])}, False)
     qy = (data.get("大运") or {}).get("起运年龄")
     if qy:
         b.source_lines.append(f"起运：{qy}（{(data.get('大运') or {}).get('方向', '')}）")
@@ -211,20 +281,30 @@ async def _fill_birth_from_pillars(req: ChartRequest, b: ChartBundle, now_year: 
     if req.qiyun is None:
         line += f"，{pick['qiyun_text']}起运（{pick['direction']}，时辰内误差几天）"
     b.source_lines.append(line)
+    b.birth_date = pick["date"]
     if others and not req.birth_year:
         b.warnings.append(
             f"年柱六十年一轮，出生年按 {b.birth_year} 算；如果其实是 {'/'.join(map(str, others))} 年生，大运年份要整体平移"
         )
 
 
-async def build_bundle(req: ChartRequest, school: str, now_year: int, now_month: int) -> ChartBundle:
+async def build_bundle(req: ChartRequest, school: str, now_year: int, now_month: int,
+                       archive: dict | None = None) -> ChartBundle:
+    """archive：这位群友这张盘的校准档，出生地和钟表时间这次没写就用档里的"""
+    archive = archive or {}
     b = ChartBundle(school=school, pillars=list(req.pillars), gender=req.gender, question=req.question)
     if req.fixes:
         b.source_lines.append("形近字已按地支纠正：" + "、".join(req.fixes))
     if req.mode == "solar":
-        await _solar_to_pillars(req, b)
+        await _solar_to_pillars(req, b, str(archive.get("出生地", "") or ""))
     else:
         await _fill_birth_from_pillars(req, b, now_year)
+        # 默认按给的四柱断，不追问；群友（或校准档）给了出生地和钟表时间才核对时柱
+        place = await _find_place(b.question, str(archive.get("出生地", "") or ""))
+        clock = find_clock_time(b.question) or str(archive.get("钟表时间", "") or "")
+        b.clock_time = clock
+        if place:
+            await _check_hour(b, b.birth_date, clock, place, True)
 
     years = [now_year] + ([now_year + 1] if now_month >= 10 else [])
     for y in question_years(b.question, b.birth_year):
@@ -263,7 +343,7 @@ async def build_bundle(req: ChartRequest, school: str, now_year: int, now_month:
         extra.append((f"{y}年{gz}", gz[1]))
         extra_stems.append(gz[0])
     b.facts = out.strip() + "\n\n" + changsheng_table(b.pillars, extra, extra_stems)
-    # 盘头要发给群友：脚本和引擎里的直角引号、间隔点换掉
+    # 盘头要发给群友：万一脚本和引擎里还有直角引号、中间点，换成中文双引号和短横线
     b.warnings = [_tidy(w) for w in b.warnings]
     b.source_lines = [_tidy(x) for x in b.source_lines]
     if b.birth_year and b.qiyun is not None:

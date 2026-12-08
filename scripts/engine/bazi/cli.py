@@ -3,8 +3,8 @@
 八字排盘命令行。
 
 设计意图：**这个脚本只吐确定性事实，不吐结论。**
-它的输出是给 LLM（或人）读的「原始素材」，解读由上层完成。
-所以 Markdown 输出里不会出现「你今年运势不错」这类话 —— 那是编造，
+它的输出是给 LLM（或人）读的“原始素材”，解读由上层完成。
+所以 Markdown 输出里不会出现“你今年运势不错”这类话 —— 那是编造，
 而这里唯一该有的美德是：不编造。
 
 用法
@@ -89,7 +89,7 @@ def _parse_time_range(value: str):
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="bazi",
-        description="八字排盘（零依赖 · 确定性 · 不做吉凶断言）",
+        description="八字排盘（零依赖 - 确定性 - 不做吉凶断言）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="示例：python scripts/bazi.py --date 1990-06-15 --time 12:30 --gender male --city 北京",
     )
@@ -133,11 +133,11 @@ def resolve_longitude(city: str, explicit: Optional[float]) -> Tuple[Optional[fl
 
     hits = lookup_city(city)
     if not hits:
-        raise SystemExit(f"城市表中查不到「{city}」。可以直接用 --longitude 给出经度。")
+        raise SystemExit(f"城市表中查不到“{city}”。可以直接用 --longitude 给出经度。")
     if len(hits) > 1:
         listing = "\n".join(f"    {q}  经度 {lon}" for q, lon in hits[:12])
         raise SystemExit(
-            f"「{city}」在表中命中 {len(hits)} 个地点，经度不同会影响时辰判定，请明确指定：\n{listing}\n"
+            f"“{city}”在表中命中 {len(hits)} 个地点，经度不同会影响时辰判定，请明确指定：\n{listing}\n"
             f"    例：--city 北京市/朝阳"
         )
     return hits[0][1], hits[0][0], []
@@ -315,7 +315,7 @@ def to_markdown(chart, dayun_info, dayun_list, liunian, place_label: str) -> str
     lines.append("| --- | --- |")
     for k in ("year", "month", "day", "hour"):
         p = chart.pillars[k]
-        body = "、".join(f"{h.name}（{h.level}·{h.shi_shen}）" for h in p.hidden_stems) or "—"
+        body = "、".join(f"{h.name}（{h.level}-{h.shi_shen}）" for h in p.hidden_stems) or "—"
         lines.append(f"| {p.name} | {body} |")
     lines.append("")
 
@@ -327,7 +327,7 @@ def to_markdown(chart, dayun_info, dayun_list, liunian, place_label: str) -> str
     lines.append(f"- 月令状态：{chart.strength.month_power}（{chart.strength.month_score:+.0f} 分）")
     lines.append(f"- 通根：{chart.strength.root_score:+.1f} 分")
     lines.append(f"- 天干帮扶：{chart.strength.stem_score:+.1f} 分")
-    lines.append(f"- **合计 {chart.strength.total:+.1f} 分 → 判为「{chart.strength.verdict}」**")
+    lines.append(f"- **合计 {chart.strength.total:+.1f} 分 → 判为“{chart.strength.verdict}”**")
     lines.append("")
     lines.append("评分明细：")
     for lb in chart.strength.labels:

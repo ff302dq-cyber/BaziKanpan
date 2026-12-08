@@ -1,6 +1,6 @@
 """天文层 —— 节气时刻、真太阳时、时区与夏令时。
 
-这是整个排盘引擎的地基：**四柱里有一半的信息取决于「时刻」，不是「日期」**。
+这是整个排盘引擎的地基：**四柱里有一半的信息取决于“时刻”，不是“日期”**。
 
 本模块使用 Meeus《天文算法》第 25 章低精度太阳坐标公式。没有全年份精度保证。
 2026-10-06 对香港天文台 2024、2026 年全部 48 个节气的可复现校准：
@@ -14,7 +14,7 @@
   地方真太阳时 = 输入钟表时间 - 输入时区偏移 + 经度/15 (小时) + 均时差
 
   与参考实现 ziwei-doushu 的 `(经度 - 120) × 4 分钟` 完全等价
-  （那只是把「时区偏移 = +8」代进去并换算成分钟的形式）。
+  （那只是把“时区偏移 = +8”代进去并换算成分钟的形式）。
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from typing import List, Optional, Sequence, Tuple
 
 JD_J2000 = 2451545.0  # 2000-01-01 12:00 TT
 
-# 出生时刻落在某个「节」前后多少秒内，就要向用户告警。
+# 出生时刻落在某个“节”前后多少秒内，就要向用户告警。
 #
 # 900 秒是敏感性窗口；样本最坏约 13.8 分钟，不保证其他年份。
 BOUNDARY_WARNING_SECONDS = 900.0
@@ -99,8 +99,8 @@ def datetime_to_jd(dt: datetime) -> float:
 # ΔT —— 历书时(TT) 与 世界时(UT) 之差
 # ─────────────────────────────────────────────────────────────
 
-# 为什么需要 ΔT：牛顿力学算出来的行星位置是「均匀的历书时」，
-# 而钟表走的是「地球自转」，自转在减速并且不规则。
+# 为什么需要 ΔT：牛顿力学算出来的行星位置是“均匀的历书时”，
+# 而钟表走的是“地球自转”，自转在减速并且不规则。
 # 19 世纪以来两者累积差了约 70 秒。
 # ΔT = TT - UT。不修正的话节气整体偏晚约 1 分钟 ——
 # 对绝大多数人无所谓，但对正好交节时分出生的人，这是月柱级别的错误。
@@ -210,7 +210,7 @@ class TermMoment:
 
 
 # 按视黄经升序排列的二十四节气。起点取 315°（立春）—— 这是干支历一年的开头。
-# is_major=True 的十二个「节」才是切分月柱的节点；中气只用于参考与展示。
+# is_major=True 的十二个“节”才是切分月柱的节点；中气只用于参考与展示。
 TERM_SPECS: Tuple[Tuple[float, str, bool], ...] = (
     (315.0, "立春", True), (330.0, "雨水", False), (345.0, "惊蛰", True),
     (0.0, "春分", False), (15.0, "清明", True), (30.0, "谷雨", False),
@@ -222,7 +222,7 @@ TERM_SPECS: Tuple[Tuple[float, str, bool], ...] = (
     (270.0, "冬至", False), (285.0, "小寒", True), (300.0, "大寒", False),
 )
 
-# 「节」开始的地支月序，与 branch 索引对应：立春=寅(2)，小寒=丑(1)
+# “节”开始的地支月序，与 branch 索引对应：立春=寅(2)，小寒=丑(1)
 MAJOR_TERM_MONTH_BRANCH: Tuple[Tuple[str, int], ...] = (
     ("立春", 2), ("惊蛰", 3), ("清明", 4), ("立夏", 5),
     ("芒种", 6), ("小暑", 7), ("立秋", 8), ("白露", 9),
@@ -237,7 +237,7 @@ def terms_for_year(year: int) -> Tuple[TermMoment, ...]:
     """某公历年（含前后各 48 天窗口）内的全部节气，按时间升序。
 
     窗口要够宽：节气间隔约 15.2 天，向两侧留 48 天后，
-    任意落在该年内的出生时刻都一定能同时拿到「上一个节」和「下一个节」——
+    任意落在该年内的出生时刻都一定能同时拿到“上一个节”和“下一个节”——
     这正是排月柱与起大运所必需的。缺了邻居就得现场算，反而更慢。
     """
     jd_start = gregorian_to_jd(year, 1, 1) - _PAD_DAYS
@@ -248,7 +248,7 @@ def terms_for_year(year: int) -> Tuple[TermMoment, ...]:
 def terms_between(jd_tt_start: float, jd_tt_end: float) -> Tuple[TermMoment, ...]:
     """求给定 TT 区间内的所有节气时刻。
 
-    做法：以 0.5 天为步长扫一遍太阳黄经，累计「未回绕」的总角度，
+    做法：以 0.5 天为步长扫一遍太阳黄经，累计“未回绕”的总角度，
     每当跨过一个 15° 整数倍节点，就在相邻两步之间做牛顿精化。
 
     为什么扫描而不是直接对每个目标角度 guess：
@@ -294,8 +294,8 @@ def terms_between(jd_tt_start: float, jd_tt_end: float) -> Tuple[TermMoment, ...
 def terms_covering(year: int, month: int, day: int) -> Tuple[TermMoment, ...]:
     """取足以覆盖某个出生日期的节气序列（自动把相邻年份的窗口也拼进来）。
 
-    出生在 1 月初的人，「上一个节」可能是上一年的大雪或小寒；
-    出生在 12 月底的人，「下一个节」可能是下一年的小寒。
+    出生在 1 月初的人，“上一个节”可能是上一年的大雪或小寒；
+    出生在 12 月底的人，“下一个节”可能是下一年的小寒。
     所以这里固定合并三年窗口，宁可多算一点也不漏。
     """
     merged: List[TermMoment] = []
@@ -323,7 +323,7 @@ def find_surrounding_terms(moment_utc: datetime, candidates: Sequence[TermMoment
 
 
 def find_surrounding_major_terms(moment_utc: datetime, candidates: Sequence[TermMoment]) -> Tuple[Optional[TermMoment], Optional[TermMoment]]:
-    """同上，但只看十二个「节」。用于排月柱与起大运。"""
+    """同上，但只看十二个“节”。用于排月柱与起大运。"""
     majors = [t for t in candidates if t.is_major]
     return find_surrounding_terms(moment_utc, majors)
 
@@ -338,7 +338,7 @@ def equation_of_time_minutes(dt_utc: datetime) -> float:
     采用 NOAA Solar Calculator 的 fractional-year 近似式：
     这是近似式，当前仓库没有独立校准其全年误差；时辰边界仍需比较。
     （时辰宽 120 分钟，只有恰好落在边界 ±1 分钟内的人才需要更精的模型，
-     而这批人本来就该被告知「出生时间报得不够准」）。
+     而这批人本来就该被告知“出生时间报得不够准”）。
 
     参考：https://gml.noaa.gov/grad/solcalc/solareqns.PDF
     """
@@ -359,7 +359,7 @@ def equation_of_time_minutes(dt_utc: datetime) -> float:
 class TrueSolarTime:
     """真太阳时换算结果。
 
-    ★ `moment_utc` 是关键：它是「换算到绝对时刻」的出生瞬间。
+    ★ `moment_utc` 是关键：它是“换算到绝对时刻”的出生瞬间。
       所有与节气时刻的比较（排月柱、起大运）都必须拿它去比，
       不能拿钟表时间比 —— 西藏出生的人钟表时间与拉萨太阳时差近 2 小时，
       差一个时辰，时柱就错了。
@@ -392,7 +392,7 @@ def to_true_solar_time(
 
     为什么 longitude=None 就一点都不校正：
     半吊子校正（比如只做经度不算均时差）比不校正更危险 ——
-    它给人「我已经修正过了」的错觉，实际可能把偏 8 分钟的时间推过边界。
+    它给人“我已经修正过了”的错觉，实际可能把偏 8 分钟的时间推过边界。
     """
     utc = clock_local - timedelta(hours=tz_offset_hours)
     if longitude is None:
@@ -440,7 +440,7 @@ def branch_from_solar_minutes(minutes_of_day: float) -> int:
 # 中国大陆夏令时
 # ─────────────────────────────────────────────────────────────
 
-# ★★ 本项目采取「只提示、不自动减 1 小时」的口径，理由见 SKILL.md 与 README §5.3。
+# ★★ 本项目采取“只提示、不自动减 1 小时”的口径，理由见 SKILL.md 与 README §5.3。
 #
 # 一句话概括：**我们无法知道用户报的是夏令时读数、还是他自己已经换算过的标准时。**
 # 默默减一小时既可能算错，又会把所有存量历史命盘悄悄改掉。

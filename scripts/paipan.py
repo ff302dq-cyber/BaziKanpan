@@ -2,7 +2,7 @@
 """公历生日 → 四柱 / 起运 / 大运（薄壳）。
 
 真正的排盘引擎是开源项目 bazi-fortune（gezi71/Ba-zi-skill，MIT 许可，零依赖），
-原样放在 engine/bazi/ 下，许可证见 engine/LICENSE-bazi-fortune-MIT。
+放在 engine/bazi/ 下（逻辑没改，只把注释和提示文字里的直角引号、中间点换掉了），许可证见 engine/LICENSE-bazi-fortune-MIT。
 它处理立春年界、节气月界、经度与均时差真太阳时、晚子时口径、中国夏令时情景。
 
 用法：
