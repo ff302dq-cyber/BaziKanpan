@@ -30,7 +30,7 @@ from .core.prompt import build_followup_prompt, build_reading_prompt, split_sect
 from .core.store import ReadingStore
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 COMPARE_CMD = "dz"

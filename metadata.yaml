@@ -2,7 +2,7 @@ name: astrbot_plugin_bazi_kanpan
 display_name: 八字看盘
 short_desc: 庚看盲派做功（先锁结构卡再断事），己看子平格局。代码算事实包，整套看盘技能连同规则例子进提示词。
 desc: 发四柱或公历生日即可看盘，重分析不重排盘。只给四柱时自动反推出生年和起运；给了出生地和钟表时间会核对时柱。庚分两段：先锁结构卡，再引用结构卡断事，子平口径的词由代码兜底拦截；按 QQ 号存校准档。结果用合并转发分板块发出，可引用追问。按次计费走话费小账本。
-version: "1.3.0"
+version: "1.3.1"
 author: 菌菌
 repo: "https://github.com/ff302dq-cyber/BaziKanpan"
 astrbot_version: ">=4.13.0"
