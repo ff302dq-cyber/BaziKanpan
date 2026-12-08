@@ -81,6 +81,16 @@ def scan(text: str, facts: str = "", apology: bool = False, extra: tuple = ()) -
     return hits
 
 
+def scan_scores(text: str) -> list[Hit]:
+    """子平（己、子平对照）只扫打分计分的说法"""
+    hits = []
+    for i, sec in enumerate(_sections(text)):
+        mm = SCORE_RE.search(sec)
+        if mm:
+            hits.append(Hit(i, mm.group(0), "打分计分的说法，只写推理和结论"))
+    return hits
+
+
 def describe(hits: list[Hit]) -> str:
     seen, out = set(), []
     for h in hits:

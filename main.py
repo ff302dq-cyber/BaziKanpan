@@ -30,7 +30,7 @@ from .core.prompt import build_followup_prompt, build_reading_prompt, split_sect
 from .core.store import ReadingStore
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 COMPARE_CMD = "dz"
@@ -248,17 +248,33 @@ class BaziKanpanPlugin(Star):
 
     # ---------- 己：一次出全文 ----------
     async def _reading_ziping(self, event, bundle: ChartBundle, user_name: str):
-        prompt = build_reading_prompt(
-            bundle, user_name, self._node_name(), self._max_chars(bundle), self._banned(),
-            str(self.config.get("extra_instructions", "") or ""), str(self.config.get("tone", "") or ""),
-        )
-        answer = await self._llm(event, prompt)
+        def build(note: str = "") -> str:
+            return build_reading_prompt(
+                bundle, user_name, self._node_name(), self._max_chars(bundle), self._banned(),
+                str(self.config.get("extra_instructions", "") or ""), str(self.config.get("tone", "") or ""),
+                retry_note=note,
+            )
+
+        answer = await self._llm(event, build())
         if answer is None:
             return None
         if not answer:
             await send_plain_text(event, "这次没看出来，模型返回了空白，稍后再试。")
             return None
+        answer = await self._no_scores(event, answer, build)
         return split_sections(answer) + bundle.tail_notes, answer, None
+
+    async def _no_scores(self, event, answer: str, build) -> str:
+        """己和子平对照：出现打分计分的说法就重来一次，还有就删掉那一句"""
+        hits = guard.scan_scores(answer)
+        if not hits:
+            return answer
+        logger.info(f"[Bazi] 子平输出里有打分的说法，重新生成：{guard.describe(hits)}")
+        again = await self._llm(event, build(f"上一次的输出里出现了{guard.describe(hits)}。这次不要打分、计分，强弱轻重直接用字说清。"), billed=False)
+        if again:
+            answer = again
+        hits = guard.scan_scores(answer)
+        return guard.strip_sentences(answer, hits) if hits else answer
 
     def _max_chars(self, bundle: ChartBundle) -> int:
         if bundle.question.strip():
@@ -403,12 +419,17 @@ class BaziKanpanPlugin(Star):
             return
         user_name = await display_name(event)
         tone = str(self.config.get("tone", "") or "") or mp.TONE.replace("【口吻】\n", "")
-        prompt = build_reading_prompt(
-            bundle, user_name, self._node_name(), self._max_chars(bundle), self._banned(),
-            str(self.config.get("extra_instructions", "") or ""), tone, compare=True,
-        )
+
+        def build(note: str = "") -> str:
+            return build_reading_prompt(
+                bundle, user_name, self._node_name(), self._max_chars(bundle), self._banned(),
+                str(self.config.get("extra_instructions", "") or ""), tone, compare=True, retry_note=note,
+            )
+
         try:
-            answer = await self._llm(event, prompt)
+            answer = await self._llm(event, build())
+            if answer:
+                answer = await self._no_scores(event, answer, build)
         except Exception as exc:  # noqa: BLE001
             logger.error(f"[Bazi] 子平对照失败: {type(exc).__name__}: {exc}", exc_info=True)
             await send_plain_text(event, "这次子平对照没看出来，稍后再试。")
@@ -460,12 +481,16 @@ class BaziKanpanPlugin(Star):
             if record["school"] == "盲派":
                 answer = await self._followup_mangpai(event, record, history, question, user_name, sender)
             else:
-                answer = await self._llm(event, build_followup_prompt(
+                zp_prompt = build_followup_prompt(
                     record, history, question, user_name, self._node_name(),
                     self._int("followup_max_chars", 600), self._banned(),
                     str(self.config.get("extra_instructions", "") or ""),
                     str(self.config.get("tone", "") or ""),
-                ))
+                )
+                answer = await self._llm(event, zp_prompt)
+                if answer:
+                    answer = await self._no_scores(
+                        event, answer, lambda note="": zp_prompt + (f"\n\n【这次要特别注意】\n{note}" if note else ""))
         except Exception as exc:  # noqa: BLE001
             logger.error(f"[Bazi] 追问失败: {type(exc).__name__}: {exc}", exc_info=True)
             await send_plain_text(event, "这次追问没答上来，稍后再试。")

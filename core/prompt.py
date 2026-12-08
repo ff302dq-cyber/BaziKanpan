@@ -103,10 +103,10 @@ QFMT_ZIPING = """【输出格式】
 【一句话】两三句：直接回答群友最核心的那个问题，先说这件事上的长处，再轻轻点出要留心的地方。
 【对照】群友给了背景才写：背景里每件已经发生的事，盘里对得上的指出落在哪个十神、哪个用神忌神、哪年应的；对不上的直说，并说你据此把哪条判断往哪边调。没有背景就整块省掉。
 【问题板块】拆出来的每个问题单独一个板块，板块名用这个问题的简称，两到六个字，比如【事业方向】【要不要单干】【2027换工作】【婚期】。这些板块是全文的主体，加起来至少占全文三分之二，每个都写透，按下面四层展开，每层单独起一段，段首写层名加冒号：
-  结论：直接给判断，不绕。能落到时间的给到年（问了月份就给到月）。结论末尾用一句话说这个判断把握高、中还是低，以及为什么。
-  依据：这件事看哪个十神、哪个宫位；它在格局里是相神、忌神还是闲神，对用神是帮是损，原局给的底子是什么。至少点到两处互相印证的地方。
-  运岁：{dayun_hint}按大运一步一步说这件事怎么走，点出关键流年，写清哪年哪个字帮了或伤了用神、应的是什么事。{years}这几个流年必须单独说到，已经过去的年份拿来和背景对照。
-  变数：什么情况下结论会变（时柱不准、两法异判），盘主可以怎么补、哪一段会好转。
+  结论：直接给判断，不绕，一两句。能落到时间的给到年（问了月份就给到月）。末尾说这个判断把握高、中还是低。
+  推理：编号分步，一步一行，从盘里的字一步步推到结论：这件事看哪个十神、哪个宫位，它在格局里是相神、忌神还是闲神，对用神是帮是损，原局给的底子是什么。
+  运岁：{dayun_hint}一步大运一行，说这件事在这步运里怎么走；关键流年也一年一行，写清哪个字帮了或伤了用神、应什么事。{years}这几个流年必须单独说到，已经过去的年份拿来和背景对照。
+  变数：一两句，什么情况下结论会变（时柱不准、两法异判），可以怎么补、哪一段会好转。
 【格局用神】格局、强弱、主用神压成一段，只写和上面问题有关的部分，让人看懂上面的答案是从哪里推出来的。
 【存疑】两法异判、依赖时柱的条目，一两句带过。
 【建议】最后用你自己的人设温柔地说几句贴心话：紧扣群友问的事，肯定长处，安慰难处，告诉对方哪段会好起来。"""
@@ -130,6 +130,16 @@ TONE = {
 - 知识库里写的 问题直说、不委婉、不顾体面 那条语气要求，在这里让位给本段口吻：判断不改、不说假话，只是换温柔的说法。""",
 }
 
+ZP_CLEAR_RULE = """- 结论和推理分开写，让人一眼看到结论，再看得清是怎么推出来的。除了【一句话】【建议】，每个板块都按这个样子：
+  结论：一两句，直接说判断，末尾说把握高、中还是低。
+  推理：
+  1. 一步一行，一行只说一件事，点名用到的字，比如 月令寅木当令，日主甲得令。
+  2. 下一步接着上一步往下推，不跳步、不绕回去。
+  一般三到五步，每步不超过三十个字。一个板块里有几条结论，就写 结论一、推理一、结论二、推理二。
+- 短句，一句一个意思，不要一长串连着好几个“而”“但”“又”的句子。术语少堆，第一次出现顺带半句说清它在这张盘里指什么。
+- 不打分、不写指数，不写几分对几分、几个对几个，强弱轻重直接用字说清，比如 甲只有月令寅一处本气根，但正当令。
+- 不要在句子中间插（置信度高）这类括号。"""
+
 STYLE_RULES = """【写法】
 - 用你自己的人设口吻说话，但分析内容和术语以知识库为准。
 {confidence}
@@ -148,7 +158,7 @@ def _tone(school: str, tone: str = "") -> str:
     return f"【口吻】\n{tone.strip()}" if tone and tone.strip() else TONE[school]
 
 
-QUESTION_REMIND = "群友问了具体的事，每个问题板块都要按 结论 依据 运岁 变数 四层写透，不许一两句打发。"
+QUESTION_REMIND = "群友问了具体的事，每个问题板块都要写透，不许一两句打发。"
 
 
 COMPARE_NOTE = """【这是子平对照】
@@ -158,7 +168,7 @@ COMPARE_NOTE = """【这是子平对照】
 
 def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
                          max_chars: int, banned_words=None, extra: str = "", tone: str = "",
-                         compare: bool = False) -> str:
+                         compare: bool = False, retry_note: str = "") -> str:
     school = bundle.school
     years = "、".join(str(y) for y in bundle.liunian)
     dayun_hint = f"当前：{bundle.current_dayun}。" if bundle.current_dayun else "（没有出生年或起运，大运年份对不上，按运序泛说即可）"
@@ -166,7 +176,7 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
     if asked:
         tpl = QFMT_MANGPAI if school == "盲派" else QFMT_ZIPING
         out_fmt = QUESTION_INTAKE + "\n\n" + tpl.format(dayun_hint=dayun_hint, years=years)
-        focus, exempt = "各个问题板块", "、【对照】、各个问题板块（它们按 结论 依据 运岁 变数 四层写，把握写在结论末尾）"
+        focus, exempt = "各个问题板块", "、【对照】、各个问题板块（它们按 结论 推理 运岁 变数 四层写，把握写在结论末尾）"
     else:
         tpl = OUTPUT_MANGPAI if school == "盲派" else OUTPUT_ZIPING
         out_fmt = tpl.format(dayun_hint=dayun_hint, years=years)
@@ -200,7 +210,7 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
 
 {_tone(school, tone)}
 
-{STYLE_RULES.format(max_chars=max_chars, focus=focus, confidence=CONFIDENCE_RULE.format(exempt=exempt))}{banned_block}{extra_block}
+{STYLE_RULES.format(max_chars=max_chars, focus=focus, confidence=ZP_CLEAR_RULE if school == "子平" else CONFIDENCE_RULE.format(exempt=exempt))}{banned_block}{extra_block}
 
 {FACT_NOTE}
 {bundle.facts}
@@ -208,7 +218,7 @@ def build_reading_prompt(bundle: ChartBundle, user_name: str, node_name: str,
 【知识库（{school}看盘技能全文）】
 {load_knowledge(school)}
 
-再强调一次：按【输出格式】的板块直接输出分析正文，开头不要寒暄，也不要复述上面的资料。{QUESTION_REMIND if asked else ""}"""
+再强调一次：按【输出格式】的板块直接输出分析正文，开头不要寒暄，也不要复述上面的资料。{QUESTION_REMIND if asked else ""}{(chr(10) * 2 + "【这次要特别注意】" + chr(10) + retry_note) if retry_note else ""}"""
 
 
 def build_followup_prompt(record: dict, history: list[dict], question: str, user_name: str,
@@ -240,8 +250,9 @@ def build_followup_prompt(record: dict, history: list[dict], question: str, user
 {_tone(school, tone)}
 
 【写法】
-- 用你自己的人设口吻，直接回答这次追问，先给判断再给依据；和之前的分析保持一致，确实发现之前判错了就明说哪里错、为什么改。
-- 依据要能指回事实包里的具体字和作用，直接写进句子里，不要在句中插（置信度xx）这类括号。判断有高有低时，按 - 置信度高 / - 置信度中 / - 置信度低 单独一行分档写；只有一个判断就在最后说一句这个判断有多大把握。
+- 用你自己的人设口吻，直接回答这次追问；和之前的分析保持一致，确实发现之前判错了就明说哪里错、为什么改。
+- 先写 结论：一两句，末尾说把握高、中还是低。再写 推理：编号分步，一步一行，一行只说一件事，点名用到的字。有几条结论就分开写几组。
+- 短句，一句一个意思；不打分、不写指数和几分对几分；不要在句中插（置信度xx）这类括号。
 - QQ 不渲染 Markdown：不要用 # 标题、**加粗**、表格。
 - 不要用直角引号和中间点。提到某句话或某个东西时用中文双引号“”，或者干脆不加符号。【】只用在板块名那一行。
 - 控制在 {max_chars} 字以内，不用分板块。{banned_block}{extra_block}

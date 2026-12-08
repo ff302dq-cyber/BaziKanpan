@@ -263,10 +263,10 @@ def build(args):
     if month_br in "辰戌丑未":
         w(f"- {month_br} 为杂气月（{''.join(HIDDEN[month_br])}），土旺之外还带"
           f"{'、'.join(STEM_ELEM[h] for h in HIDDEN[month_br][1:])}之余气；节气前后司令不同，日主旺衰要结合透干再判。")
-    hot = sum(1 for s in stems if s in "丙丁") + sum(1 for b in brs if b in "巳午") + sum(1 for b in brs if b in "未戌") * 0.5
-    cold = sum(1 for s in stems if s in "壬癸") + sum(1 for b in brs if b in "亥子") + sum(1 for b in brs if b in "丑辰") * 0.5
+    hot = [f"{POS[i]}干{x}" for i, x in enumerate(stems) if x in "丙丁"] + [f"{POS[i]}支{x}" for i, x in enumerate(brs) if x in "巳午未戌"]
+    cold = [f"{POS[i]}干{x}" for i, x in enumerate(stems) if x in "壬癸"] + [f"{POS[i]}支{x}" for i, x in enumerate(brs) if x in "亥子丑辰"]
     climate = {"冬": "寒", "夏": "暖燥", "春": "春寒未尽" if month_br == "寅" else "温", "秋": "凉燥" if month_br == "戌" else "凉"}[season]
-    w(f"- 季候：{climate}。原局火气指数 {hot:g}（丙丁巳午各1，未戌各0.5）、水气指数 {cold:g}（壬癸亥子各1，丑辰各0.5）。")
+    w(f"- 季候：{climate}。原局带火气的字：{'、'.join(hot) or '无'}（未戌只是燥土带火）；带水气的字：{'、'.join(cold) or '无'}（丑辰只是湿土带水）。")
     if season in "冬夏":
         w(f"- **{season}生，调候可能为急**，第七节查表结果要放进三法裁决的高优先级。")
     w("")
@@ -274,9 +274,10 @@ def build(args):
     # 三 透干通根
     w("## 三、透干通根表")
     w("")
-    w("| 位置 | 天干 | 十神 | 根（地支藏同五行之干） | 根气指数* | 得月令 |")
-    w("|---|---|---|---|---|---|")
-    root_index = {}
+    w("| 位置 | 天干 | 十神 | 根（地支藏同五行之干） | 得月令 |")
+    w("|---|---|---|---|---|")
+    root_index = {}  # 只在代码里用来给候选排个先后，不写进事实包
+    root_text = {}
     for i, s in enumerate(stems):
         roots, score = [], 0.0
         for j, b in enumerate(brs):
@@ -287,10 +288,11 @@ def build(args):
                     roots.append(f"{POS[j]}{b}{QI_NAME[k]}{h}({tag})")
                     score += QI_WEIGHT[k] * mult * (1.0 if h == s else 0.8)
         root_index[i] = score
+        root_text[i] = "；".join(roots) or "无根（虚浮）"
         mark = wangxiang(me, STEM_ELEM[s])
-        w(f"| {POS[i]}干 | {s} | {'日主' if i == 2 else shishen(day, s)} | {'；'.join(roots) or '无根（虚浮）'} | {score:.1f} | {mark} |")
+        w(f"| {POS[i]}干 | {s} | {'日主' if i == 2 else shishen(day, s)} | {root_text[i]} | {mark} |")
     w("")
-    w("> *根气指数是启发式：本气1、中气0.5、余气0.3，月支×1.5，同类非同干×0.8。只用来比较轻重，不是定论。")
+    w("> 根只认地支藏干里同五行的干，印是生不是根。根的轻重（本气重于中气余气，月支重于别的支）自己比，不打分。")
     w("")
 
     # 四 四维
@@ -299,7 +301,7 @@ def build(args):
     ten_stem = {i: shishen(day, s) for i, s in enumerate(stems) if i != 2}
     de_le = wx in ("旺", "相")
     w(f"- **得令**：{'是' if de_le else '否'}（月令为{wx}）")
-    w(f"- **得地**：日主根气指数 {root_index[2]:.1f}"
+    w(f"- **得地**：日主的根 {root_text[2]}"
       + ("；坐下有根" if any(STEM_ELEM[h] == de for h in HIDDEN[brs[2]]) else "；坐下无根"))
     lu_hits = [POS[j] for j, b in enumerate(brs) if b == LU[day]]
     ren_hits = [POS[j] for j, b in enumerate(brs) if b == YANGREN.get(day)]
@@ -307,20 +309,16 @@ def build(args):
         w(f"  - 禄（{LU[day]}）在：{'、'.join(lu_hits)}")
     if ren_hits:
         w(f"  - 羊刃（{YANGREN[day]}）在：{'、'.join(ren_hits)}")
-    yin_t = [f"{POS[i]}{stems[i]}{ten_stem[i]}(根{root_index[i]:.1f})" for i in ten_stem if group_of(ten_stem[i]) == "印"]
-    bi_t = [f"{POS[i]}{stems[i]}{ten_stem[i]}(根{root_index[i]:.1f})" for i in ten_stem if group_of(ten_stem[i]) == "比劫"]
+    yin_t = [f"{POS[i]}{stems[i]}{ten_stem[i]}" for i in ten_stem if group_of(ten_stem[i]) == "印"]
+    bi_t = [f"{POS[i]}{stems[i]}{ten_stem[i]}" for i in ten_stem if group_of(ten_stem[i]) == "比劫"]
     w(f"- **得生**（印透干）：{'、'.join(yin_t) or '无'}")
     w(f"- **得助**（比劫透干）：{'、'.join(bi_t) or '无'}")
-    opp = [f"{POS[i]}{stems[i]}{ten_stem[i]}(根{root_index[i]:.1f})" for i in ten_stem if group_of(ten_stem[i]) in ("官杀", "食伤", "财")]
+    opp = [f"{POS[i]}{stems[i]}{ten_stem[i]}" for i in ten_stem if group_of(ten_stem[i]) in ("官杀", "食伤", "财")]
     w(f"- **克泄耗透干**：{'、'.join(opp) or '无'}")
-    sup_br = sum(1 for b in brs if BRANCH_ELEM[b] in (de, GEN_BY[de]))
-    w(f"- 地支本气中生扶日主（同我或生我）者：{sup_br}/4；"
+    sup_br = [f"{POS[j]}支{b}" for j, b in enumerate(brs) if BRANCH_ELEM[b] in (de, GEN_BY[de])]
+    w(f"- 地支本气中生扶日主（同我或生我）者：{'、'.join(sup_br) or '无'}；"
       f"年日时支落日主长生/临官/帝旺：{'、'.join(POS[j] for j in (0, 2, 3) if stage(day, brs[j]) in ('长生', '临官', '帝旺')) or '无'}")
-    support = (2 if de_le else 0) + min(root_index[2], 3) + 0.8 * len(yin_t) + 0.8 * len(bi_t)
-    drain = 0.8 * len(opp) + 0.5 * (4 - sup_br)
-    lean = "偏强" if support - drain > 1.2 else ("偏弱" if support - drain < -0.5 else "接近中和")
-    w(f"- 启发式倾向：**{lean}**（扶力 {support:.1f} 对 克泄耗 {drain:.1f}）。这是线索，请按 references/02 的四维、六级口径人工复核，"
-      "尤其注意“失令而根重”“得令而满局克泄”两种反例。")
+    w("- 强弱：按上面四维证据和 references/02 的四维、六级口径自己判断，不打分。尤其注意“失令而根重”“得令而满局克泄”两种反例。")
     w("")
 
     # 五 取格
@@ -350,7 +348,7 @@ def build(args):
         cand2 = [(i, s) for i, s in others.items() if group_of(shishen(day, s)) in ("财", "官杀", "食伤", "印")]
         cand2.sort(key=lambda t: -root_index[t[0]])
         for i, s in cand2:
-            w(f"  - {POS[i]}干 {s}{shishen(day, s)}，根气 {root_index[i]:.1f}")
+            w(f"  - {POS[i]}干 {s}{shishen(day, s)}，根：{root_text[i]}")
         if not cand2:
             w("  - 无透出可用之神，看支中暗藏及会局，必要时按“月令无格勿硬取”处理。")
         primary = cand2[0][1] if cand2 else None
