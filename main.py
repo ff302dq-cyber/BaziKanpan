@@ -53,7 +53,7 @@ HELP_DZ = """子平对照（和盲派主断分开发）：
 @register(
     PLUGIN_NAME,
     "菌菌",
-    "八字看盘：庚盲派做功（先锁结构卡再断事）、己子平格局，技能全文进提示词，代码算事实包",
+    "八字看盘：庚盲派做功（先锁结构再断事）、己子平格局，技能全文进提示词，代码算事实包",
     VERSION,
     "https://github.com/ff302dq-cyber/BaziKanpan",
 )
@@ -265,7 +265,7 @@ class BaziKanpanPlugin(Star):
             return self._int("question_max_chars", 3000)
         return self._int("max_chars", 1800)
 
-    # ---------- 庚：先锁结构卡，再断事 ----------
+    # ---------- 庚：先锁结构，再断事 ----------
     async def _lock_card(self, event, bundle: ChartBundle, user_name: str, archive: dict):
         """第一段。返回 (card, 是否已扣费成功)；话费不足返回 (None, False)"""
         prompt = mp.build_card_prompt(bundle, user_name, self._node_name(), archive)
@@ -280,7 +280,7 @@ class BaziKanpanPlugin(Star):
             text = json.dumps({k: v for k, v in card.items() if k != "档案更新"}, ensure_ascii=False)
             hits = guard.scan(text)
             if hits:
-                note = f"\n\n上一次的结构卡里用了{guard.describe(hits)}，这次一个都不许出现。只输出 JSON。"
+                note = f"\n\n上一次的结构里用了{guard.describe(hits)}，这次一个都不许出现。只输出 JSON。"
                 again = mp.parse_card(await self._llm(event, prompt + note, billed=False) or "")
                 card = again or card
                 hits = guard.scan(json.dumps(card, ensure_ascii=False))
@@ -526,7 +526,7 @@ class BaziKanpanPlugin(Star):
 
 
 def _clean_card(card, hits):
-    """结构卡里改不掉的子平词，连句子一起删掉"""
+    """结构里改不掉的子平词，连句子一起删掉"""
     if isinstance(card, dict):
         return {k: _clean_card(v, hits) for k, v in card.items()}
     if isinstance(card, list):

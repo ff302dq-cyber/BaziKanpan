@@ -36,7 +36,7 @@ class ReadingStore:
                 """
             )
             cols = {r["name"] for r in self._db.execute("PRAGMA table_info(readings)")}
-            if "card" not in cols:  # 1.1.0 起存第一段的结构卡
+            if "card" not in cols:  # 1.1.0 起存第一段的结构
                 self._db.execute("ALTER TABLE readings ADD COLUMN card TEXT DEFAULT ''")
             self._db.commit()
 
