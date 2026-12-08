@@ -14,6 +14,8 @@ ZIPING_TERMS = ("喜用", "喜神", "忌神", "用神", "身强", "身弱", "扶
 APOLOGY_TERMS = ("我认", "判偏了", "判偏", "抱歉", "对不起", "不好意思", "我错了", "是我看错")
 DOUBT_SECTION = "存疑"
 
+# 打分计分的说法：计5分、得 3 分、5比4（几分钟不算）
+SCORE_RE = re.compile(r"(?:计|得|共|合计|记)\s*\d+(?:\.\d+)?\s*分(?!钟)|\d+\s*分\s*(?:对|比|vs)\s*\d+|\d+\s*比\s*\d+")
 SECTION_RE = re.compile(r"^\s*【([^】]{1,8})】", re.M)
 
 
@@ -63,6 +65,9 @@ def scan(text: str, facts: str = "", apology: bool = False, extra: tuple = ()) -
             if t in sec:
                 why = "子平口径" if t in ZIPING_TERMS else "道歉认错的话"
                 hits.append(Hit(i, t, why))
+        mm = SCORE_RE.search(sec)
+        if mm:
+            hits.append(Hit(i, mm.group(0), "打分计分的说法，只写推演和结论"))
         for t, why in extra:
             if t in sec:
                 hits.append(Hit(i, t, why))
@@ -97,6 +102,7 @@ def rule_text() -> str:
     listed = "、".join(ZIPING_TERMS)
     return (
         "【盲派禁词】\n"
+        "不要打分、计分，不写几分对几分。\n"
         f"盲派主断里一律不许出现这些子平口径的词：{listed}。"
         "也不许用它们的意思换个说法：不按喜忌、强弱、平衡断吉凶，不说印护身、财来破印、伤官见官为祸。"
         "吉凶只看这个字、这一年对主功是加功还是破功，或者只动了某个体用字。"

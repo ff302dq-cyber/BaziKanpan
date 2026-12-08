@@ -330,14 +330,14 @@ def dayun_list(pillars, gender, n, qiyun, birth_year):
 
 
 def party(chars, elem):
-    """chars: 一组干支字。数同党：同五行之字＋生它之字（地支取本气）。"""
-    same = gen = 0
+    """chars: 一组干支字。同党：同五行之字，加上生它之字（地支取本气）。只列字，不打分。"""
+    same, gen = [], []
     for c in chars:
         e = STEM_ELEM[c] if c in STEMS else STEM_ELEM[HIDDEN[c][0]]
         if e == elem:
-            same += 1
+            same.append(c)
         elif GEN[e] == elem:
-            gen += 1
+            gen.append(c)
     return same, gen
 
 
@@ -345,49 +345,42 @@ def chong_support(chars, a, b):
     ea, eb = STEM_ELEM[HIDDEN[a][0]], STEM_ELEM[HIDDEN[b][0]]
     sa, ga = party(chars, ea)
     sb, gb = party(chars, eb)
-    return f"判冲必查：{a}({ea})党 同类{sa}-生扶{ga}　vs　{b}({eb})党 同类{sb}-生扶{gb}（含冲者自身；党势悬殊才论冲坏，否则读冲动／冲起）"
+    def side(x, e, same, gen):
+        return f"{x}({e})党 同类{'、'.join(same) or '无'} 生扶{'、'.join(gen) or '无'}"
+    return (f"判冲必查：{side(a, ea, sa, ga)}　vs　{side(b, eb, sb, gb)}"
+            "（含冲者自身；双方党势自己比，悬殊才论冲坏，否则读冲动、冲起）")
 
 
 def stem_power(stem, stems, branches):
-    """天干的根气与生扶。stems / branches: [(标签, 字)]，原局和在场的运岁一起给。
-    计分：本气根 3、中气余气根 1、同五行之干 2、生它的干或地支本气 1。"""
+    """天干的根和生扶。stems / branches: [(标签, 字)]，原局和在场的运岁一起给。
+    根只认地支藏干里同五行的干；印是生，算生扶不算根。只列字，不打分，强弱交给模型比。"""
     el = STEM_ELEM[stem]
-    roots, helps, score = [], [], 0
+    roots, helps = [], []
     for lab, b in branches:
         hid = HIDDEN[b]
         if STEM_ELEM[hid[0]] == el:
             roots.append(f"{lab}{b}(本气)")
-            score += 3
         elif any(STEM_ELEM[h] == el for h in hid[1:]):
             roots.append(f"{lab}{b}(余气)")
-            score += 1
         elif GEN[STEM_ELEM[hid[0]]] == el:
             helps.append(f"{lab}{b}")
-            score += 1
     for lab, s2 in stems:
         if STEM_ELEM[s2] == el:
             helps.append(f"{lab}{s2}(同类)")
-            score += 2
         elif GEN[STEM_ELEM[s2]] == el:
             helps.append(f"{lab}{s2}")
-            score += 1
-    return roots, helps, score
+    return roots, helps
 
 
 def stem_clash_support(a, la, b, lb, stems, branches):
     """天干冲的根气对比：stems 里要去掉冲的双方自己"""
     others = [(l, x) for l, x in stems if (l, x) not in ((la, a), (lb, b))]
-    ra, ha, sa = stem_power(a, others, branches)
-    rb, hb, sb = stem_power(b, others, branches)
-    def side(lab, x, r, h, sc):
-        return f"{lab}{x}({STEM_ELEM[x]}) 根={'、'.join(r) or '无'} 生扶={'、'.join(h) or '无'} 计{sc}分"
-    hi, lo = max(sa, sb), min(sa, sb)
-    if hi >= 4 and hi >= 2 * max(lo, 1):
-        win, lose = ((la + a, lb + b) if sa > sb else (lb + b, la + a))
-        verdict = f"悬殊：{win}冲走{lose}，{lose}受损"
-    else:
-        verdict = "势均：双方都被冲动，读变动、往来，不论谁吃亏"
-    return f"判干冲必查：{side(la, a, ra, ha, sa)}　vs　{side(lb, b, rb, hb, sb)}　→ {verdict}"
+    ra, ha = stem_power(a, others, branches)
+    rb, hb = stem_power(b, others, branches)
+    def side(lab, x, r, h):
+        return f"{lab}{x}({STEM_ELEM[x]}) 根={'、'.join(r) or '无'} 生扶={'、'.join(h) or '无'}"
+    return (f"判干冲必查：{side(la, a, ra, ha)}　vs　{side(lb, b, rb, hb)}"
+            "（双方根气自己比：悬殊时强的一方冲走弱的一方，弱方才受损；势均读双方都动）")
 
 
 def si_state(stems, brs):
