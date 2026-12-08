@@ -178,7 +178,7 @@ async def _solar_to_pillars(req: ChartRequest, b: ChartBundle) -> None:
 async def _fill_birth_from_pillars(req: ChartRequest, b: ChartBundle, now_year: int) -> None:
     if req.birth_year and req.qiyun is not None:
         b.birth_year, b.qiyun = req.birth_year, req.qiyun
-        b.source_lines.append(f"四柱由群友给出；出生年 {b.birth_year}、{b.qiyun} 岁起运也由群友给出")
+        b.source_lines.append(f"出生年 {b.birth_year}、{b.qiyun} 岁起运")
         return
     bad = _stem_mismatch(b.pillars)
     if bad:
@@ -200,7 +200,6 @@ async def _fill_birth_from_pillars(req: ChartRequest, b: ChartBundle, now_year: 
             b.warnings.append(f"群友给的出生年 {req.birth_year} 和这四柱对不上，大运年份没法换算")
         else:
             b.warnings.append("这组四柱在近一百二十年里找不到对应日期，大运年份没法换算")
-        b.source_lines.append("四柱由群友给出")
         return
     # 年柱六十年一轮：优先挑现在 12～85 岁里最年轻的那个
     plausible = [c for c in cands if 12 <= now_year - c["birth_year"] <= 85]
@@ -208,7 +207,7 @@ async def _fill_birth_from_pillars(req: ChartRequest, b: ChartBundle, now_year: 
     b.birth_year = pick["birth_year"]
     b.qiyun = req.qiyun if req.qiyun is not None else pick["qiyun"]
     others = sorted({c["birth_year"] for c in cands} - {pick["birth_year"]})
-    line = f"四柱由群友给出；按四柱反推约生于 {pick['date'][:7]}"
+    line = f"按四柱反推约生于 {pick['date'][:7]}"
     if req.qiyun is None:
         line += f"，{pick['qiyun_text']}起运（{pick['direction']}，时辰内误差几天）"
     b.source_lines.append(line)

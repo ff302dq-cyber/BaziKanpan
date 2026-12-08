@@ -42,47 +42,55 @@ def _gender(token: str) -> str:
     return "女"
 
 
+def _plausible(win) -> bool:
+    """一组四个干支像不像真四柱：阴阳相配，月干合五虎遁，时干合五鼠遁"""
+    gz = []
+    for m in win:
+        st, br = m.group(1), BRANCH_FIX.get(m.group(2), m.group(2))
+        if STEMS.index(st) % 2 != BRANCHES.index(br) % 2:
+            return False
+        gz.append((STEMS.index(st), BRANCHES.index(br)))
+    (ys, _), (ms, mb), (ds, _), (hs, hb) = gz
+    return ms == ((ys % 5) * 2 + 2 + (mb - 2) % 12) % 10 and hs == ((ds % 5) * 2 + hb) % 10
+
+
 def parse_request(text: str) -> ChartRequest:
     req = ChartRequest()
     s = " " + str(text or "").strip() + " "
 
-    # 1. 出生年 / 起运（先摘掉，免得被当成公历日期或问题里的年份）
-    m = BIRTH_YEAR_RE.search(s)
-    if m:
-        req.birth_year = int(m.group(1) or m.group(2))
-        s = s[: m.start()] + " " + s[m.end():]
+    # 1. 出生年 / 起运。出生年先只记下来，等盘定了再核对：
+    #    盘后面的话很自由，【2023年生了孩子】这种也会撞上，和年柱对不上就留在问题里
+    m_by = BIRTH_YEAR_RE.search(s)
+    by_text = m_by.group(0) if m_by else ""
+    by_val = int(m_by.group(1) or m_by.group(2)) if m_by else None
     m = QIYUN_RE.search(s)
     if m:
         req.qiyun = int(m.group(1) or m.group(2))
         s = s[: m.start()] + " " + s[m.end():]
 
     # 2. 四柱：连续四个干支（允许中间夹空格、年月日时字样、逗号）
-    head = s.lstrip()
+    #    盘前盘后都可能写别的干支（如【大运癸巳】【今年丙午】），找第一组紧挨着的四个
+    #    几组都挨着时，优先挑阴阳相配、月干时干合五虎遁五鼠遁的那组；都不合就用第一组，后面会指出抄错
     gz_all = list(GZ_RE.finditer(s))
-    used_end = None
-    if len(gz_all) >= 4:
-        picked = gz_all[:4]
-        # 四个干支之间只允许夹分隔符，防止把问题里的干支（如【今年丙午】）凑进来
-        ok = True
-        for a, b in zip(picked, picked[1:]):
-            gap = s[a.end(): b.start()]
-            if not re.fullmatch(r"[\s,，、/|年月日时柱]*", gap):
-                ok = False
-                break
-        if ok:
-            req.mode = "pillars"
-            for mm in picked:
-                st, br = mm.group(1), mm.group(2)
-                if br in BRANCH_FIX:
-                    req.fixes.append(f"{st}{br}→{st}{BRANCH_FIX[br]}")
-                    br = BRANCH_FIX[br]
-                if STEMS.index(st) % 2 != BRANCHES.index(br) % 2:
-                    req.error = f"【{st}{br}】阴阳不配，不是合法的干支，检查一下有没有抄错字。"
-                    return req
-                req.pillars.append(st + br)
-            used_end = picked[-1].end()
-            s = s[: picked[0].start()] + " " + s[used_end:]
-            s = re.sub(r"^\s*[年月日时柱]+", " ", s)
+    wins = []
+    for i in range(len(gz_all) - 3):
+        win = gz_all[i: i + 4]
+        # 四个干支之间只允许夹分隔符
+        if all(re.fullmatch(r"[\s,，、/|年月日时柱]*", s[a.end(): b.start()]) for a, b in zip(win, win[1:])):
+            wins.append(win)
+    picked = next((w for w in wins if _plausible(w)), wins[0] if wins else None)
+    if picked:
+        req.mode = "pillars"
+        for mm in picked:
+            st, br = mm.group(1), mm.group(2)
+            if br in BRANCH_FIX:
+                req.fixes.append(f"{st}{br}→{st}{BRANCH_FIX[br]}")
+                br = BRANCH_FIX[br]
+            if STEMS.index(st) % 2 != BRANCHES.index(br) % 2:
+                req.error = f"【{st}{br}】阴阳不配，不是合法的干支，检查一下有没有抄错字。"
+                return req
+            req.pillars.append(st + br)
+        s = s[: picked[0].start()] + " " + re.sub(r"^[年月日时柱]+", "", s[picked[-1].end():])
 
     # 3. 公历生日
     if not req.mode:
@@ -112,6 +120,16 @@ def parse_request(text: str) -> ChartRequest:
         req.error = "没看到出生时间。公历生日要带上几点几分（比如 13:20），不知道时辰的话可以直接发排盘 App 上的四柱。"
         return req
 
+    # 出生年核对：四柱模式要和年柱对得上（立春前出生年柱算上一年），公历模式要和日期同年
+    if by_text:
+        if req.mode == "pillars":
+            ok = any(STEMS[(y - 4) % 10] + BRANCHES[(y - 4) % 12] == req.pillars[0] for y in (by_val, by_val - 1))
+        else:
+            ok = by_val == int(req.date[:4])
+        if ok and by_text in s:  # 被公历日期吃掉的（生于2001年2月14日）不再算
+            req.birth_year = by_val
+            s = s.replace(by_text, " ", 1)
+
     # 4. 性别：只认开头附近的独立词，避免把问题里的【男朋友】吃掉
     tokens = s.split()
     rest = []
@@ -128,6 +146,15 @@ def parse_request(text: str) -> ChartRequest:
                     rest.append(g.group(2))
                 continue
         rest.append(tok)
+    if not req.gender:
+        # 兜底：性别写在后面的背景里，只认不会和别的词混的写法
+        m = re.search(r"(乾造|坤造|男命|女命)|盘主(?:是)?(男|女)(?![朋友孩生人])|(男|女)\s*[，,。]?\s*$", " ".join(rest))
+        if m:
+            req.gender = _gender(next(g for g in m.groups() if g))
+            joined = " ".join(rest)
+            if m.group(1) or m.group(3):
+                joined = joined[: m.start()] + joined[m.end():]
+            rest = joined.split()
     if not req.gender:
         req.error = "还差性别（男 / 女），大运顺逆要靠它。"
         return req

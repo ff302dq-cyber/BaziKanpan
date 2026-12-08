@@ -34,6 +34,7 @@ CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
 HELP = """用法（{cmd} 后面跟盘，再跟想问的事，问题可以不写）：
 - 四柱：/{cmd} 辛巳 庚寅 戊申 戊午 女 看看事业
 - 公历生日：/{cmd} 2001-02-14 13:20 女 北京 今年感情怎么样
+盘后面想写什么都行：盘主的职业、经历、哪年结过婚换过工作、现在走什么运，再加上想问的事，问得越具体拆得越细。
 只给四柱也行，出生年和起运岁数会按四柱反推；想写准一点可以加【2001年生 起运6】。
 公历生日记得带出生城市，用来校正真太阳时。
 看完以后引用那份分析{at}继续追问。"""
@@ -43,7 +44,7 @@ HELP = """用法（{cmd} 后面跟盘，再跟想问的事，问题可以不写�
     PLUGIN_NAME,
     "菌菌",
     "八字看盘：庚盲派做功、己子平格局，技能全文进提示词，代码算事实包",
-    "1.0.5",
+    "1.0.6",
     "",
 )
 class BaziKanpanPlugin(Star):
@@ -181,7 +182,8 @@ class BaziKanpanPlugin(Star):
         node = self._node_name()
         prompt = build_reading_prompt(
             bundle, user_name, node,
-            self._int("max_chars", 1800), self._banned(),
+            self._int("question_max_chars", 3000) if bundle.question.strip() else self._int("max_chars", 1800),
+            self._banned(),
             str(self.config.get("extra_instructions", "") or ""),
             str(self.config.get("tone", "") or ""),
         )

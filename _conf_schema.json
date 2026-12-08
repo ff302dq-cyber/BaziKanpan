@@ -28,6 +28,12 @@
     "hint": "写进提示词让模型控制篇幅，不会硬截断",
     "default": 1800
   },
+  "question_max_chars": {
+    "description": "带问题时的字数上限",
+    "type": "int",
+    "hint": "盘后面附了问题或背景时，按问题拆板块逐个写透，篇幅比整体分析长；写进提示词，不会硬截断",
+    "default": 3000
+  },
   "show_header": {
     "description": "合并转发第一段显示盘头",
     "type": "bool",
