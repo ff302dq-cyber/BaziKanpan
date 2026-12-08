@@ -13,7 +13,7 @@ from .prompt import (
     banned_words_rule,
     load_knowledge,
 )
-from .store import CATEGORIES, archive_text
+from .store import archive_text
 
 SCHOOL = "盲派"
 
@@ -21,7 +21,7 @@ TONE = """【口吻】
 你说话简洁，不铺垫、不客套，一句话能说完的不用两句。看到问题直接点破，越要命的问题越放前面说，像军中老将训话那样直击痛处。"""
 
 NO_ASK = """【不追问】
-不要向群友追问、也不要请对方先补充现状或核对时辰。信息不够就分情况把答案都给出来，让群友自己对号入座。"""
+不要向群友追问、也不要请对方先补充现状或核对时辰。"""
 
 CLASH_RULE = """【冲克要比力量】
 - 地支冲：照事实包的判冲必查，先数双方党势，再看被冲之字有没有生扶，悬殊才论冲坏，否则读冲动、冲起。
@@ -30,23 +30,10 @@ CLASH_RULE = """【冲克要比力量】
 LINGSHUO_RULE = """【另说关系不进主断】
 事实包里标了另说的关系（子巳暗合、子巳绝、水绝于巳这类），只能写在【存疑】里，当成别家说法提一句；不能拿来支撑结构、取象和运岁结论。"""
 
-CATEGORY_RULE = """【事业 学业 财运分情况写】
-{known}"""
+ANSWER_RULE = """【问啥答啥】
+群友问什么就答什么。按群友自己交代的情况（这次说的、校准档里记着的）来落断语；没交代的就照问题本身直接答。
+不要替群友设想别的处境，不要列出“如果你在读、如果你上班、如果你自己做事”这类其他可能让人对号入座。"""
 
-CATEGORY_UNKNOWN = """群友没说过自己属于哪一类。凡是断到事业、学业、财运，就按下面三类各写一段，让群友自己对号入座，不要只按上班一种情况断：
-- 上班：落在单位、岗位、领导、考核、调动上。
-- 在读：落在学籍、课业、导师、考试考核、升学毕业上。
-- 自己做事（自由职业、接单、开店创业）：落在接单、项目、作品、客户、收入上。
-同一个结构信号要在每一类里分别落成具体的事，并说清为什么这么落。比如印在上班的人身上落成职务、资质、合同，在在读的人身上落成学籍、文书、手续；官杀在上班的人身上是领导和考核，在在读的人身上是导师和考试，在自己做事的人身上是客户的要求和规矩。
-每类段首写类名加冒号（上班：在读：自己做事：），每类的置信度单独标，在这一段末尾用一句话说这一类把握高、中还是低，以及为什么。三类的把握可以不一样。"""
-
-CATEGORY_KNOWN = """群友{how}属于“{cat}”这一类。凡是断到事业、学业、财运，只按这一类写，其他两类不写。同一个结构信号要落成这一类里的具体事（{detail}）。"""
-
-CATEGORY_DETAIL = {
-    "上班": "单位、岗位、领导、考核、调动",
-    "在读": "学籍、课业、导师、考试考核、升学毕业",
-    "自己做事": "接单、项目、作品、客户、收入",
-}
 
 TIME_DOUBT_RULE = """【时柱存疑】
 这张盘的时柱存疑（原因见上面的存疑点）。凡是依赖时柱的断语（时干时支参与的做功、子女、晚运、时柱宫位取象），一律写成条件式：如果时辰是某某，则……；如果其实是相邻时辰，则……。"""
@@ -68,15 +55,6 @@ CARD_FIELDS = """{
 - 出生地、钟表时间：群友说了才填，时间写成 08:30 这种。
 - 流年体感：每项写成 {"年": 2024, "体感": "群友自己说的那年过得怎样"}。
 - 实况：每项写成 {"年": 2023, "事": "已经发生的事", "验证": "合", "依据": "对得上结构卡的哪一处"}，验证只能是 合、不合、未验 之一。"""
-
-
-def _cat_rule(category: str, from_archive: bool) -> str:
-    if category in CATEGORIES:
-        how = "之前说过自己" if from_archive else "这次说了自己"
-        known = CATEGORY_KNOWN.format(how=how, cat=category, detail=CATEGORY_DETAIL[category])
-    else:
-        known = CATEGORY_UNKNOWN
-    return CATEGORY_RULE.format(known=known)
 
 
 def _chart_block(bundle: ChartBundle) -> str:
@@ -160,13 +138,13 @@ TAG_RULE = """【断语要注明作用在哪】
 CONFIDENCE_RULE = """【置信度】
 - 不要在句子中间插（置信度高）这类括号，依据直接写进句子里，比如 因为申金冲掉寅木，所以……
 - {sections}里的断语按置信度归类：先单独一行写 - 置信度高，下面接这一档的断语；再单独一行写 - 置信度中；低的同理。没有内容的档省掉。
-- 分了上班、在读、自己做事三类的地方，每类单独标把握，写在那一类的段末。"""
+"""
 
 OUTPUT_PLAIN = """【输出格式】
 结构卡由代码单独发出来了，你不用再写宾主体用和做功，直接断事。四柱表、藏干表、神煞清单都不要列。
 按下面的板块写，每个板块单独一行【板块名】开头，板块之间空一行：
 【一句话】两三句定调：主功是什么、最大的问题出在哪、眼下这几年是加功还是破功。
-【取象】性格、行业方向、六亲画面（配偶宫重点说），宫位、十神、干支、神煞四门互相印证的地方点出来。行业和事业部分按【事业 学业 财运分情况写】的要求写。
+【取象】性格、行业方向、六亲画面（配偶宫重点说），宫位、十神、干支、神煞四门互相印证的地方点出来。
 【运岁】{dayun_hint}逐步大运说这十年对主功是加是破、做功方式有没有变；{years}这几个流年的应期信号，每年说清是加功、破功还是变动哪个字。
 【存疑】候选功没定下来的地方、另说关系、依赖时柱的条目。
 【建议】最后用你自己的人设说两三句私人看法：不复述分析，直接戳这张盘最要命的那个点，或者给一句狠话、一句忠告。"""
@@ -184,7 +162,7 @@ OUTPUT_QUESTION = """【输出格式】
 【一句话】两三句：直接回答最核心的那个问题，再带一句这答案是从主功的哪一处来的。
 【对照】群友给了背景或校准档里有实况、体感才写：每件已经发生的事，对得上的指出落在结构卡哪一处、哪年应的；对不上的直说，并说据此把哪条判断往哪边调。都没有就整块省掉。
 【问题板块】拆出来的每个问题单独一个板块，板块名用这个问题的简称，两到六个字，比如【事业方向】【要不要换】【2027年】。这些板块是全文的主体，加起来至少占全文三分之二，每个按下面四层写透，每层单独起一段，段首写层名加冒号：
-  结论：直接给判断，能落到时间的给到年（问了月份就给到月）。结论末尾用一句话说这个判断把握高、中还是低，以及为什么。事业、学业、财运的问题，结论按大类分开给（见【事业 学业 财运分情况写】）。
+  结论：直接给判断，能落到时间的给到年（问了月份就给到月）。结论末尾用一句话说这个判断把握高、中还是低，以及为什么。
   依据：这件事落在哪个宫位、哪个十神、哪几个字，它们在结构卡里是捕神、贼神、废神还是候选功里的字，原局给的底子是什么。至少点到两处互相印证的地方。
   运岁：{dayun_hint}按大运一步一步说这件事怎么走，关键流年写清哪年哪个字引动了谁、对主功是加是破。{years}这几个流年必须单独说到，已经过去的年份拿来和背景对照。
   变数：什么情况下结论会变（时柱不准、按候选功来断、某年某字没应上），盘主能在哪使劲、该避开什么。
@@ -198,7 +176,7 @@ STYLE = """【写法】
 - 全文控制在 {max_chars} 字以内，{focus}占的篇幅最多。"""
 
 
-def build_reading_prompt(bundle: ChartBundle, card: dict, archive: dict, category: str, cat_from_archive: bool,
+def build_reading_prompt(bundle: ChartBundle, card: dict, archive: dict,
                          user_name: str, node_name: str, max_chars: int, banned_words=None,
                          extra: str = "", tone: str = "", retry_note: str = "") -> str:
     years = "、".join(str(y) for y in bundle.liunian)
@@ -240,7 +218,7 @@ def build_reading_prompt(bundle: ChartBundle, card: dict, archive: dict, categor
 
 {TAG_RULE}
 
-{_cat_rule(category, cat_from_archive)}
+{ANSWER_RULE}
 
 {CLASH_RULE}
 
@@ -294,7 +272,6 @@ def build_followup_prompt(record: dict, card: dict, archive: dict, history: list
     extra_block = f"\n\n【额外要求】\n{extra.strip()}" if extra and extra.strip() else ""
     banned_block = ("\n\n" + banned) if banned else ""
     tone_block = f"【口吻】\n{tone.strip()}" if tone and tone.strip() else TONE
-    cat = str((archive or {}).get("大类", "") or "")
     card_text = card_for_prompt(card) if card else "（这张盘当时没存结构卡，按之前的分析里定下的主功来）"
     owner = "" if is_owner else "\n- 这次追问的人不是盘主本人，档案更新那一块不用写。"
     retry = f"\n\n【这次要特别注意】\n{retry_note}" if retry_note else ""
@@ -329,7 +306,7 @@ def build_followup_prompt(record: dict, card: dict, archive: dict, history: list
 
 {TAG_RULE}
 
-{_cat_rule(cat, True)}
+{ANSWER_RULE}
 
 {CLASH_RULE}
 

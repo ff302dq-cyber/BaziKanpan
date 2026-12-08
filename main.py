@@ -308,13 +308,10 @@ class BaziKanpanPlugin(Star):
         if not str(update.get("大类", "") or "").strip():
             update["大类"] = detect_category(bundle.question)
         archive = self.store.merge_archive(uid, pillars, bundle.gender, update)
-        category = str(archive.get("大类", "") or "")
-        cat_from_archive = bool(category) and category == str(before.get("大类", "") or "") \
-            and category not in str(update.get("大类", ""))
 
         def build(note: str = "") -> str:
             return mp.build_reading_prompt(
-                bundle, card or {}, archive, category, cat_from_archive, user_name, self._node_name(),
+                bundle, card or {}, archive, user_name, self._node_name(),
                 self._max_chars(bundle), self._banned(),
                 str(self.config.get("extra_instructions", "") or ""), str(self.config.get("tone", "") or ""),
                 retry_note=note,
