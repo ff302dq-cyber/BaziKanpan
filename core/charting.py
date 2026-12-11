@@ -1,4 +1,4 @@
-"""调用 scripts/ 里的排盘脚本，拼出这张盘的全部事实。群友给什么盘就按什么盘看，不报存疑。
+"""调用 scripts/ 里的排盘脚本，拼出这张盘的全部事实。五虎遁五鼠遁对不上的拒收；时辰不核对，就当给的是准的，只在子时附近提醒一句。
 
 脚本全部纯 Python、零依赖，用子进程跑，和 AstrBot 主进程隔离。
 """
@@ -37,6 +37,7 @@ class ChartBundle:
     birth_place: str = ""                                    # 出生地（存校准档用）
     clock_time: str = ""                                     # 钟表时间（存校准档用）
     birth_date: str = ""                                     # 公历日期（给出了或反推出来的）
+    zi_note: str = ""                                        # 子时附近的那一句提醒，只给群友看
 
 
 async def _run(args: list[str], timeout: float = 40.0) -> tuple[int, str, str]:
@@ -65,6 +66,32 @@ def _gz_index(gz: str) -> int:
 
 def _gz(i: int) -> str:
     return STEMS[i % 10] + BRANCHES[i % 12]
+
+
+def _stem_mismatch(pillars: list[str]) -> str:
+    """五虎遁、五鼠遁核对：月干由年干定，时干由日干定"""
+    ys, ms, mb = STEMS.index(pillars[0][0]), STEMS.index(pillars[1][0]), BRANCHES.index(pillars[1][1])
+    # 寅月起：甲己丙寅、乙庚戊寅、丙辛庚寅、丁壬壬寅、戊癸甲寅
+    expect_m = ((ys % 5) * 2 + 2 + (mb - 2) % 12) % 10
+    if ms != expect_m:
+        return f"月柱{pillars[1]}和年干{pillars[0][0]}对不上（按五虎遁该是{STEMS[expect_m]}{pillars[1][1]}）"
+    ds, hs, hb = STEMS.index(pillars[2][0]), STEMS.index(pillars[3][0]), BRANCHES.index(pillars[3][1])
+    expect_h = ((ds % 5) * 2 + hb) % 10
+    if hs != expect_h:
+        return f"时柱{pillars[3]}和日干{pillars[2][0]}对不上（按五鼠遁该是{STEMS[expect_h]}{pillars[3][1]}）"
+    return ""
+
+
+ZI_NOTE = "子时附近出生，子时前后换日的算法各家不一样，日柱时柱可能差一格，下面按给的盘看。"
+
+
+def _near_zi(hhmm: str) -> bool:
+    """钟表时间（或真太阳时）落在子时或离子时交界不到半小时：22:30 到 01:30"""
+    m = re.match(r"^(\d{1,2}):(\d{2})", hhmm or "")
+    if not m:
+        return False
+    mins = int(m.group(1)) * 60 + int(m.group(2))
+    return mins >= 22 * 60 + 30 or mins < 90
 
 
 # 十二长生：火土同宫，阳顺阴逆（戊同丙长生寅，己同丁长生酉）
@@ -178,12 +205,15 @@ async def _solar_to_pillars(req: ChartRequest, b: ChartBundle, place_hint: str =
         b.qiyun = int(runs[0]["起"])
     solar = data.get("真太阳时") or {}
     line = f"公历 {req.date} {req.time}"
+    solar_hm = str(solar.get('真太阳时', ''))[-8:-3] if city else ""
     if city:
-        line += f"，{city}，真太阳时 {str(solar.get('真太阳时', ''))[-8:-3]}"
+        line += f"，{city}，真太阳时 {solar_hm}"
     else:
         line += "，按钟表时间排"
     b.source_lines.append(line)
     b.birth_date, b.clock_time = req.date, req.time
+    if _near_zi(req.time) or _near_zi(solar_hm):
+        b.zi_note = ZI_NOTE
     if city:
         b.birth_place = city.split("/")[-1]
     qy = (data.get("大运") or {}).get("起运年龄")
@@ -232,12 +262,17 @@ async def build_bundle(req: ChartRequest, school: str, now_year: int, now_month:
     if req.mode == "solar":
         await _solar_to_pillars(req, b, str(archive.get("出生地", "") or ""))
     else:
+        bad = _stem_mismatch(b.pillars)
+        if bad:
+            raise ChartError(bad + "。四柱可能抄错了，核对一下再发。")
         await _fill_birth_from_pillars(req, b, now_year)
-        # 给啥按啥：不核对时柱，只把群友说的出生地和钟表时间记下来（存校准档用）
+        # 不核对时柱，就当给的是准的；只把群友说的出生地和钟表时间记下来（存校准档用）
         place = await _find_place(b.question, str(archive.get("出生地", "") or ""))
         b.clock_time = find_clock_time(b.question) or str(archive.get("钟表时间", "") or "")
         if place:
             b.birth_place = place.get("name", "")
+        if b.pillars[3][1] == "子" or _near_zi(b.clock_time):
+            b.zi_note = ZI_NOTE
 
     years = [now_year] + ([now_year + 1] if now_month >= 10 else [])
     for y in question_years(b.question, b.birth_year):

@@ -103,7 +103,7 @@
   "show_header": {
     "description": "合并转发第一段显示盘头",
     "type": "bool",
-    "hint": "四柱、出生年和起运怎么来的、当前大运，几行字",
+    "hint": "四柱、出生年和起运怎么来的、当前大运，几行字。子时附近出生的那句提醒不受这个开关管，关了也照发",
     "default": true
   },
   "bill_every_call": {

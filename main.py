@@ -39,7 +39,7 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
@@ -236,6 +236,8 @@ class BaziKanpanPlugin(Star):
         header += bundle.source_lines
         if bundle.current_dayun:
             header.append(bundle.current_dayun)
+        if bundle.zi_note:
+            header.append("提醒：" + bundle.zi_note)
         return header
 
     async def _send(self, event: AstrMessageEvent, texts: list[str], node: str) -> str | None:
@@ -312,7 +314,10 @@ class BaziKanpanPlugin(Star):
             self.store.merge_archive(uid, pillars, bundle.gender, update)
 
         header = self._header(user_name, school, bundle)
-        texts = (["\n".join(header)] if self._flag("show_header", True) else [])
+        if self._flag("show_header", True):
+            texts = ["\n".join(header)]
+        else:  # 盘头关了，子时提醒也还是要说一句
+            texts = ["提醒：" + bundle.zi_note] if bundle.zi_note else []
         texts += self._answer_nodes(answer, asked)
         rid = self.store.add(
             user_id=uid, group_id=str(event.get_group_id() or ""),
