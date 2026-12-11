@@ -39,11 +39,10 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
-COMPARE_CMD = "dz"
-CMD_RE = re.compile(r"^\s*/?\s*(mp|zp|dz)(?:\s+|$)([\s\S]*)$", re.I)
+CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
 WEEKDAYS = "一二三四五六日"
 
 HELP = """用法（{cmd} 后面跟盘，再跟想说的话，可以不写）：
@@ -53,11 +52,6 @@ HELP = """用法（{cmd} 后面跟盘，再跟想说的话，可以不写）：
 只给四柱也行，出生年和起运岁数会按四柱反推；想写准一点可以加“2001年生 起运6”。
 公历生日记得带出生城市，用来校正真太阳时。
 看完以后引用那份分析{at}继续追问。"""
-
-HELP_DZ = """子平对照（和盲派主断分开发）：
-- /dz 辛巳 庚寅 戊申 戊午 女 看看事业
-- 引用庚之前的那份盲派分析{at}发 /dz，直接用那张盘
-- 之前看过盘的，直接发 /dz 就用你最近那张盘"""
 
 
 @register(
@@ -113,7 +107,7 @@ class BaziKanpanPlugin(Star):
         return None if v is None else [str(x).strip() for x in v if str(x).strip()]
 
     def _kanpan_prompt(self, school: str) -> str:
-        """盲派和子平各用各的提示词：庚的 /dz 子平对照也用子平那份"""
+        """盲派和子平各用各的提示词"""
         key = "kanpan_prompt_mp" if school == "盲派" else "kanpan_prompt_zp"
         return str(self.config.get(key, "") or "")
 
@@ -154,11 +148,11 @@ class BaziKanpanPlugin(Star):
         now = datetime.now(SHANGHAI)
         return f"当前日期：{now.year}年{now.month}月{now.day}日 星期{WEEKDAYS[now.weekday()]}（北京时间）"
 
-    async def _system(self, event: AstrMessageEvent, school: str, tone: str | None = None) -> str:
+    async def _system(self, event: AstrMessageEvent, school: str) -> str:
         return build_system(
             await self._persona(event),
             self._kanpan_prompt(school),
-            tone if tone is not None else self._tone(school),
+            self._tone(school),
             banned_words_rule(self._banned()),
             self._date_line(),
         )
@@ -224,11 +218,6 @@ class BaziKanpanPlugin(Star):
         """子平看盘：/zp 四柱 性别 想说的话"""
         await self._handle(event, "子平")
 
-    @filter.command("dz", priority=100)
-    async def cmd_dz(self, event: AstrMessageEvent):
-        """庚的子平对照：/dz 四柱 性别，结果和盲派主断分开发"""
-        await self._handle_compare(event)
-
     def _args(self, event: AstrMessageEvent) -> str:
         text = str(event.message_str or "").strip()
         for p in sorted(get_wake_prefixes(self.context), key=len, reverse=True):
@@ -247,8 +236,6 @@ class BaziKanpanPlugin(Star):
         header += bundle.source_lines
         if bundle.current_dayun:
             header.append(bundle.current_dayun)
-        if bundle.warnings:
-            header.append("注意：" + "；".join(bundle.warnings))
         return header
 
     async def _send(self, event: AstrMessageEvent, texts: list[str], node: str) -> str | None:
@@ -326,7 +313,7 @@ class BaziKanpanPlugin(Star):
 
         header = self._header(user_name, school, bundle)
         texts = (["\n".join(header)] if self._flag("show_header", True) else [])
-        texts += self._answer_nodes(answer, asked) + bundle.tail_notes
+        texts += self._answer_nodes(answer, asked)
         rid = self.store.add(
             user_id=uid, group_id=str(event.get_group_id() or ""),
             user_name=user_name, school=school, pillars=pillars, gender=bundle.gender,
@@ -335,55 +322,6 @@ class BaziKanpanPlugin(Star):
         mid = await self._send(event, texts, self._node_name())
         if mid:
             self.store.link_message(rid, mid)
-
-    # ---------- 庚的子平对照 ----------
-    async def _handle_compare(self, event: AstrMessageEvent):
-        event.should_call_llm(True)
-        event.stop_event()
-        if self._school() != "盲派":
-            return  # 己那边本来就是子平，不接这个指令
-        key = source_key(event)
-        if not self._first_time(key):
-            return
-        at = "并 @我 " if event.get_group_id() else ""
-        uid = str(event.get_sender_id())
-        args = self._args(event)
-        req = parse_request(args)
-        if req.error == "need_input" or not args:
-            # 不带盘：先看是不是引用了庚的分析，再找这个人最近的档
-            record = self.store.by_message(reply_message_id(event)) if reply_message_id(event) else None
-            pillars, gender = "", ""
-            if record:
-                pillars, gender = record["pillars"], record["gender"]
-            else:
-                latest = self.store.latest_archive(uid)
-                pillars, gender = latest.get("四柱", ""), latest.get("性别", "")
-            if not pillars:
-                await send_plain_text(event, HELP_DZ.format(at=at))
-                return
-            req = parse_request(f"{pillars} {gender} {args}".strip())
-        if req.error:
-            await send_plain_text(event, req.error if req.error != "need_input" else HELP_DZ.format(at=at))
-            return
-        now = self._now(event)
-        try:
-            bundle = await build_bundle(req, "子平", now.year, now.month)
-        except ChartError as exc:
-            await send_plain_text(event, str(exc))
-            return
-        user_name = await display_name(event)
-        prompt = build_reading_prompt(
-            bundle, "子平", user_name, None,
-            use_facts=self._flag("use_facts", True), use_knowledge=self._flag("use_knowledge", True),
-            want_archive=False, compare=True,
-        )
-        raw = await self._generate(event, await self._system(event, "子平", tone=self._tone("盲派")), prompt)
-        if raw is None:
-            return
-        answer, _ = split_archive(raw)
-        header = self._header(user_name, "子平对照（另说，和盲派主断分开看）", bundle)
-        texts = ["\n".join(header)] + self._answer_nodes(answer, bool(bundle.question.strip())) + bundle.tail_notes
-        await self._send(event, texts, f"{self._node_name()} 子平对照")
 
     # ---------- 追问 ----------
     @filter.event_message_type(filter.EventMessageType.ALL, priority=100000)

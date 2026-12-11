@@ -30,7 +30,8 @@ TONE = {
 }
 
 ADAPT_NOTE = """下面是看盘技能的全部文件：SKILL.md 和 references。
-这些文件原本写给“两个人一起看盘”的工作场景，其中跑脚本、读写文件、更新校准库、待校准清单、来回讨论、向对方索要四柱或排盘截图这些步骤，在这里都用不上。"""
+这些文件原本写给“两个人一起看盘”的工作场景，其中跑脚本、读写文件、更新校准库、待校准清单、来回讨论、向对方索要四柱或排盘截图这些步骤，在这里都用不上。
+核对时辰、标时支存疑、列存疑与待校准清单也不用做：群友给什么盘就按什么盘看，时柱相关的断语照常直说。"""
 
 FACT_NOTE = "下面是代码按四柱算出来的事实包：十神、藏干、十二长生、刑冲合害、墓库、旬空、禄刃、大运流年干支都以它为准，不用自己重算。十二长生以末尾那张速查表为准。"
 
@@ -99,18 +100,13 @@ def chart_block(bundle: ChartBundle) -> str:
     lines += [f"- {s}" for s in bundle.source_lines]
     lines.append(f"- 当前：{bundle.current_dayun or '大运年份未知'}")
     lines += [f"- {x}" for x in bundle.year_dayun]
-    lines += [f"- 存疑：{w}" for w in bundle.warnings]
     return "【这张盘】\n" + "\n".join(lines)
 
 
 def build_reading_prompt(bundle: ChartBundle, school: str, user_name: str, archive: dict | None,
-                         use_facts: bool, use_knowledge: bool, want_archive: bool,
-                         compare: bool = False) -> str:
+                         use_facts: bool, use_knowledge: bool, want_archive: bool) -> str:
     question = bundle.question.strip()
-    if compare:
-        task = f"群友【{user_name}】发来一张盘，要你用子平的视角单独看一份对照，和你平时的盲派看法分开。"
-    else:
-        task = f"群友【{user_name}】发来一张盘，请你用{school}看。"
+    task = f"群友【{user_name}】发来一张盘，请你用{school}看。"
     if question:
         task += (
             f"\n如果群友在盘后面问了具体的问题，先单独把问题回答清楚，回答写完后另起一行写 {ANALYSIS_MARK}，"
