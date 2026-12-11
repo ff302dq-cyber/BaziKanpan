@@ -63,7 +63,7 @@ HELP_DZ = """子平对照（和盲派主断分开发）：
 @register(
     PLUGIN_NAME,
     "菌菌",
-    "八字看盘：庚盲派、己子平。同一份看盘提示词，模型自由分段，知识库、事实包、校准档可开关，可联网搜索",
+    "八字看盘：庚盲派、己子平。盲派和子平各一份看盘提示词，模型自由分段，知识库、事实包、校准档可开关，可联网搜索",
     VERSION,
     "https://github.com/ff302dq-cyber/BaziKanpan",
 )
@@ -112,6 +112,11 @@ class BaziKanpanPlugin(Star):
         v = self.config.get("banned_words", None)
         return None if v is None else [str(x).strip() for x in v if str(x).strip()]
 
+    def _kanpan_prompt(self, school: str) -> str:
+        """盲派和子平各用各的提示词：庚的 /dz 子平对照也用子平那份"""
+        key = "kanpan_prompt_mp" if school == "盲派" else "kanpan_prompt_zp"
+        return str(self.config.get(key, "") or "")
+
     def _tone(self, school: str) -> str:
         return str(self.config.get("tone", "") or "").strip() or TONE[school]
 
@@ -152,7 +157,7 @@ class BaziKanpanPlugin(Star):
     async def _system(self, event: AstrMessageEvent, school: str, tone: str | None = None) -> str:
         return build_system(
             await self._persona(event),
-            str(self.config.get("kanpan_prompt", "") or ""),
+            self._kanpan_prompt(school),
             tone if tone is not None else self._tone(school),
             banned_words_rule(self._banned()),
             self._date_line(),
@@ -372,7 +377,7 @@ class BaziKanpanPlugin(Star):
             use_facts=self._flag("use_facts", True), use_knowledge=self._flag("use_knowledge", True),
             want_archive=False, compare=True,
         )
-        raw = await self._generate(event, await self._system(event, "盲派"), prompt)
+        raw = await self._generate(event, await self._system(event, "子平", tone=self._tone("盲派")), prompt)
         if raw is None:
             return
         answer, _ = split_archive(raw)
