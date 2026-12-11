@@ -27,6 +27,7 @@ from .core.identity import (
 from .core.llm import Insufficient, ModelError, run_chat
 from .core.parse import detect_category, parse_request
 from .core.prompt import (
+    DEFAULT_FACT_PROMPT,
     TONE,
     banned_words_rule,
     build_followup_prompt,
@@ -39,7 +40,7 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
@@ -110,6 +111,10 @@ class BaziKanpanPlugin(Star):
         """盲派和子平各用各的提示词"""
         key = "kanpan_prompt_mp" if school == "盲派" else "kanpan_prompt_zp"
         return str(self.config.get(key, "") or "")
+
+    def _fact_prompt(self) -> str:
+        """跟着事实包一起给模型的提示词；配置里清空就不加"""
+        return str(self.config.get("fact_prompt", DEFAULT_FACT_PROMPT) or "")
 
     def _tone(self, school: str) -> str:
         return str(self.config.get("tone", "") or "").strip() or TONE[school]
@@ -304,7 +309,7 @@ class BaziKanpanPlugin(Star):
         prompt = build_reading_prompt(
             bundle, school, user_name, archive,
             use_facts=self._flag("use_facts", True), use_knowledge=self._flag("use_knowledge", True),
-            want_archive=use_archive,
+            want_archive=use_archive, fact_prompt=self._fact_prompt(),
         )
         raw = await self._generate(event, await self._system(event, school), prompt)
         if raw is None:
@@ -379,7 +384,7 @@ class BaziKanpanPlugin(Star):
         prompt = build_followup_prompt(
             record, history, question, user_name, archive,
             use_facts=self._flag("use_facts", True), use_knowledge=self._flag("use_knowledge", True),
-            want_archive=use_archive and is_owner,
+            want_archive=use_archive and is_owner, fact_prompt=self._fact_prompt(),
         )
         raw = await self._generate(event, await self._system(event, school), prompt)
         if raw is None:

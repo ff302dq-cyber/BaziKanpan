@@ -33,6 +33,8 @@ ADAPT_NOTE = """下面是看盘技能的全部文件：SKILL.md 和 references�
 这些文件原本写给“两个人一起看盘”的工作场景，其中跑脚本、读写文件、更新校准库、待校准清单、来回讨论、向对方索要四柱或排盘截图这些步骤，在这里都用不上。
 核对时辰、标时支存疑、列存疑与待校准清单也不用做：四柱就当是准的，时柱相关的断语照常直说。"""
 
+DEFAULT_FACT_PROMPT = "旬空大部分时候不用论。只有群友问到流年大运、应期，或者这次看得比较细的时候，才把旬空考虑进去；要写的话放在分析的最后单独一小段，不穿插在前面的分析里。事实包和知识库里列出的旬空也照这条处理。"
+
 FACT_NOTE = "下面是代码按四柱算出来的事实包：十神、藏干、十二长生、刑冲合害、墓库、旬空、禄刃、大运流年干支都以它为准，不用自己重算。十二长生以末尾那张速查表为准。"
 
 ARCHIVE_FIELDS = """{"大类": "", "认可主功": "", "出生地": "", "钟表时间": "", "流年体感": [], "实况": []}
@@ -79,10 +81,12 @@ def _archive_block(archive: dict | None) -> str:
     return f"【校准档】（盘主本人以前说过的情况）\n{text}" if text else ""
 
 
-def _material(school: str, facts: str, archive: dict | None, use_facts: bool, use_knowledge: bool) -> list[str]:
+def _material(school: str, facts: str, archive: dict | None, use_facts: bool, use_knowledge: bool,
+              fact_prompt: str = "") -> list[str]:
     blocks = [_archive_block(archive)]
     if use_facts and facts.strip():
-        blocks.append(f"【事实包】\n{FACT_NOTE}\n\n{facts.strip()}")
+        note = f"{FACT_NOTE}\n{fact_prompt.strip()}" if fact_prompt.strip() else FACT_NOTE
+        blocks.append(f"【事实包】\n{note}\n\n{facts.strip()}")
     if use_knowledge:
         blocks.append(f"【知识库（{school}看盘技能全文）】\n{ADAPT_NOTE}\n\n{load_knowledge(school)}")
     return [b for b in blocks if b]
@@ -104,7 +108,7 @@ def chart_block(bundle: ChartBundle) -> str:
 
 
 def build_reading_prompt(bundle: ChartBundle, school: str, user_name: str, archive: dict | None,
-                         use_facts: bool, use_knowledge: bool, want_archive: bool) -> str:
+                         use_facts: bool, use_knowledge: bool, want_archive: bool, fact_prompt: str = "") -> str:
     question = bundle.question.strip()
     task = f"群友【{user_name}】发来一张盘，请你用{school}看。"
     if question:
@@ -113,14 +117,15 @@ def build_reading_prompt(bundle: ChartBundle, school: str, user_name: str, archi
             "下面再写你对这张盘的分析；如果只是交代背景、没有具体问题，就直接写分析，不用写这个标记。"
         )
     blocks = [task, chart_block(bundle), f"【群友附在盘后面的话】\n{question or '（什么都没附）'}"]
-    blocks += _material(school, bundle.facts, archive, use_facts, use_knowledge)
+    blocks += _material(school, bundle.facts, archive, use_facts, use_knowledge, fact_prompt)
     if want_archive and question:
         blocks.append(_archive_request())
     return "\n\n".join(blocks)
 
 
 def build_followup_prompt(record: dict, history: list[dict], question: str, user_name: str,
-                          archive: dict | None, use_facts: bool, use_knowledge: bool, want_archive: bool) -> str:
+                          archive: dict | None, use_facts: bool, use_knowledge: bool, want_archive: bool,
+                          fact_prompt: str = "") -> str:
     school = record["school"]
     hist = "\n\n".join(f"群友问：{h['q']}\n你答：{h['a']}" for h in history) or "（还没有追问过）"
     blocks = [
@@ -130,7 +135,7 @@ def build_followup_prompt(record: dict, history: list[dict], question: str, user
         f"【之前的追问记录】\n{hist}",
         f"【这次的追问】\n{question}",
     ]
-    blocks += _material(school, record.get("facts") or "", archive, use_facts, use_knowledge)
+    blocks += _material(school, record.get("facts") or "", archive, use_facts, use_knowledge, fact_prompt)
     if want_archive:
         blocks.append(_archive_request())
     return "\n\n".join(blocks)
