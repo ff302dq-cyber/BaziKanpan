@@ -41,8 +41,9 @@ def is_ly_command_text(text: str, wake_prefixes: list[str]) -> bool:
 def _component_type(component: Any) -> str:
     if isinstance(component, dict):
         return str(component.get("type", "")).lower()
-    declared = str(getattr(component, "type", "") or "").lower()
-    return declared or type(component).__name__.lower()
+    declared = getattr(component, "type", "") or ""
+    declared = getattr(declared, "value", declared)  # AstrBot 的 ComponentType 是枚举，str() 会变成 ComponentType.At
+    return str(declared).lower() or type(component).__name__.lower()
 
 
 def explicitly_mentions_bot(event: Any) -> bool:
@@ -101,7 +102,9 @@ def has_explicit_wake_prefix(event: Any, wake_prefixes: list[str]) -> bool:
     elif isinstance(raw, dict):
         raw_text = raw.get("raw_message")
         if isinstance(raw_text, str):
-            candidates.append(raw_text)
+            candidates.append(
+                re.sub(r"^(?:\s*\[CQ:(?:reply|at),[^\]]+\])+\s*", "", raw_text, flags=re.IGNORECASE)
+            )
     return any(
         candidate.lstrip().startswith(prefix)
         for candidate in candidates

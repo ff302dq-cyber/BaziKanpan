@@ -12,9 +12,75 @@
   "provider_id": {
     "description": "看盘用的模型",
     "type": "string",
-    "hint": "提示词带整套技能全文，大约两三万字，建议选上下文长、推理稳的模型；留空跟随当前会话模型",
+    "hint": "留空跟随当前会话模型。知识库全文和事实包一起有两三万字，建议选上下文长、会思考的模型",
     "default": "",
     "_special": "select_provider"
+  },
+  "kanpan_prompt": {
+    "description": "看盘提示词",
+    "type": "text",
+    "hint": "看盘、子平对照、追问全都用这一份，放在系统提示词里，排在人设卡后面。插件不再规定板块、字数和写法，分段由模型自己决定，插件按模型写的标题切成转发节点。唯一的固定要求：盘后面带了问题时，模型先单独回答问题，再写分析",
+    "default": "你在 QQ 群里给群友看八字。\n- 不给这张盘或盘主评层次高低、富贵贫贱。\n- 不写八字仅供参考、相信科学、别太当真这类免责的话。\n- 群友追问时如果补充或纠正了情况，就按新情况重新推，不用道歉。"
+  },
+  "tone": {
+    "description": "口吻",
+    "type": "text",
+    "hint": "角色气质，排在看盘提示词后面。留空用内置口吻：盲派简洁、直击痛处，像军中老将训话；子平温柔细心，先说长处再说问题。填了就整段替换",
+    "default": ""
+  },
+  "use_persona": {
+    "description": "带上人设卡",
+    "type": "bool",
+    "hint": "开着时把 bot 当前的人设卡放在系统提示词最前面",
+    "default": true
+  },
+  "use_knowledge": {
+    "description": "附上知识库",
+    "type": "bool",
+    "hint": "对应流派的看盘技能全文（knowledge 文件夹），两万字上下。关掉后模型只靠自己的功底看盘",
+    "default": true
+  },
+  "use_facts": {
+    "description": "附上事实包",
+    "type": "bool",
+    "hint": "代码按四柱算好的十神、藏干、刑冲合害、十二长生、大运流年等。关掉后模型拿到的只有四柱、起运、大运这些基本信息",
+    "default": true
+  },
+  "use_archive": {
+    "description": "使用校准档",
+    "type": "bool",
+    "hint": "按 QQ 号加四柱记下盘主自己说过的情况（出生地、在读还是上班、哪年发生了什么），看盘和追问时带上，并让模型在回答末尾附一段档案更新（群友看不到）。关掉后插件完全不读不写校准档",
+    "default": true
+  },
+  "append_date": {
+    "description": "附上当前日期",
+    "type": "bool",
+    "hint": "在系统提示词最后加一行今天的日期（北京时间）",
+    "default": true
+  },
+  "search_enabled": {
+    "description": "联网搜索",
+    "type": "bool",
+    "hint": "开着时给模型一个网页搜索工具，搜不搜由模型自己决定",
+    "default": true
+  },
+  "tavily_key": {
+    "description": "Tavily API Key",
+    "type": "string",
+    "hint": "填了就用这个 key 走 Tavily 搜索；留空则复用 AstrBot 自带网页搜索里配好的搜索服务和 key（AstrBot 那边的网页搜索开关关着也能用）",
+    "default": ""
+  },
+  "max_tool_rounds": {
+    "description": "搜索轮数上限",
+    "type": "int",
+    "hint": "一次回答里模型最多调用几轮搜索，用完后要直接给出回答",
+    "default": 5
+  },
+  "timeout": {
+    "description": "超时（秒）",
+    "type": "int",
+    "hint": "从发出到拿到最终回答的总时长，包括思考和所有搜索。另外，模型提供商自己的超时时间（提供商设置里，默认 120 秒）也要调大，否则长思考会被中途掐断重来",
+    "default": 300
   },
   "forward_node_name": {
     "description": "合并转发节点显示名",
@@ -22,16 +88,10 @@
     "hint": "留空时盲派显示“庚”，子平显示“己”",
     "default": ""
   },
-  "max_chars": {
-    "description": "首次分析的字数上限",
+  "node_max_chars": {
+    "description": "单个转发节点的字数上限",
     "type": "int",
-    "hint": "没附问题时的整体分析。写进提示词让模型控制篇幅，不会硬截断；庚的结构另算",
-    "default": 1800
-  },
-  "question_max_chars": {
-    "description": "带问题时的字数上限",
-    "type": "int",
-    "hint": "盘后面附了问题或背景时，按问题拆板块逐个写透，篇幅比整体分析长；写进提示词，不会硬截断",
+    "hint": "某一节超过这个字数，就按段落拆成多个节点",
     "default": 3000
   },
   "show_header": {
@@ -40,16 +100,10 @@
     "hint": "四柱、出生年和起运怎么来的、当前大运、存疑提醒，几行字",
     "default": true
   },
-  "show_card": {
-    "description": "盲派显示结构",
-    "type": "bool",
-    "hint": "庚先锁结构（宾主、体用、主功、候选功、废神、净度）再断事，开着就把结构单独作为一段发出来；层次只存档不展示",
-    "default": true
-  },
   "bill_every_call": {
     "description": "每次模型调用都扣话费",
     "type": "bool",
-    "hint": "庚看一次盘要调两次模型（结构、断事），命中禁词还会重来或改写。关着时一次看盘只扣第一次的钱；开着就每次调用都扣",
+    "hint": "一次回答里模型每搜一轮就要再调用一次。关着时一次看盘、一次追问只扣第一次调用的钱；开着就每次调用都扣",
     "default": false
   },
   "ack_text": {
@@ -75,27 +129,10 @@
     "hint": "0 为不限",
     "default": 5
   },
-  "followup_max_chars": {
-    "description": "追问回答的字数上限",
-    "type": "int",
-    "default": 600
-  },
-  "tone": {
-    "description": "口吻",
-    "type": "text",
-    "hint": "留空用内置口吻：盲派简洁、直击痛处，最后一段给人设的私人看法；子平温柔、先说好的，最后一段多夸盘里的长处、轻点一句要注意的地方。填了就用你写的替换内置口吻",
-    "default": ""
-  },
-  "extra_instructions": {
-    "description": "额外要求",
-    "type": "text",
-    "hint": "会原样附在提示词里，比如“对群友说话客气一点”“多讲讲行业”",
-    "default": ""
-  },
   "banned_words": {
     "description": "禁用词表",
     "type": "list",
-    "hint": "写进提示词让模型避开，不做事后替换。带省略号的是句式（如 不是……而是……），单字词指作程度副词的用法（如 极）",
+    "hint": "写进系统提示词让模型避开，不做事后检查和替换。带省略号的是句式（如 不是……而是……），单字词指作程度副词的用法（如 极）。清空就不加这一段",
     "default": [
       "不是……而是……",
       "极其",
