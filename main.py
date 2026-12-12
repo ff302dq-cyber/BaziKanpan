@@ -40,7 +40,7 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
@@ -130,7 +130,7 @@ class BaziKanpanPlugin(Star):
 
     # ---------- 模型 ----------
     async def _persona(self, event: AstrMessageEvent) -> str:
-        if not self._flag("use_persona", True):
+        if not self._flag("persona_card", False):  # 默认不带人设卡，口吻提示词照常带
             return ""
         try:
             p = await self.context.persona_manager.get_default_persona_v3(umo=event.unified_msg_origin)

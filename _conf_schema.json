@@ -34,11 +34,11 @@
     "hint": "角色气质，排在看盘提示词后面。留空用内置口吻：盲派简洁、直击痛处，像军中老将训话；子平温柔细心，先说长处再说问题。填了就整段替换",
     "default": ""
   },
-  "use_persona": {
+  "persona_card": {
     "description": "带上人设卡",
     "type": "bool",
-    "hint": "开着时把 bot 当前的人设卡放在系统提示词最前面",
-    "default": true
+    "hint": "默认关：看盘和追问都不带 bot 的人设卡，人物性格只靠下面的口吻提示词。开着时把 bot 当前的默认人设卡放在系统提示词最前面",
+    "default": false
   },
   "use_knowledge": {
     "description": "附上知识库",
