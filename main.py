@@ -25,9 +25,10 @@ from .core.identity import (
     source_key,
 )
 from .core.llm import Insufficient, ModelError, run_chat
-from .core.parse import detect_category, parse_request
+from .core.parse import parse_request
 from .core.prompt import (
     DEFAULT_FACT_PROMPT,
+    DEFAULT_QUXIANG_PROMPT,
     TONE,
     banned_words_rule,
     build_followup_prompt,
@@ -40,7 +41,7 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.0.5"
+VERSION = "2.1.0"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
@@ -112,6 +113,10 @@ class BaziKanpanPlugin(Star):
         key = "kanpan_prompt_mp" if school == "盲派" else "kanpan_prompt_zp"
         return str(self.config.get(key, "") or "")
 
+    def _quxiang_prompt(self) -> str:
+        """取象提示词，放在系统提示词里看盘提示词后面；配置里清空就不加"""
+        return str(self.config.get("quxiang_prompt", DEFAULT_QUXIANG_PROMPT) or "")
+
     def _fact_prompt(self) -> str:
         """跟着事实包一起给模型的提示词；配置里清空就不加"""
         return str(self.config.get("fact_prompt", DEFAULT_FACT_PROMPT) or "")
@@ -160,6 +165,7 @@ class BaziKanpanPlugin(Star):
             self._tone(school),
             banned_words_rule(self._banned()),
             self._date_line(),
+            self._quxiang_prompt(),
         )
 
     def _searcher(self, event: AstrMessageEvent) -> WebSearcher | None:
@@ -294,9 +300,6 @@ class BaziKanpanPlugin(Star):
                 given["钟表时间"] = bundle.clock_time
             if req.mode == "solar":
                 given["出生日期"] = req.date
-            cat = detect_category(bundle.question)
-            if cat:
-                given["大类"] = cat
             archive = (self.store.merge_archive(uid, pillars, bundle.gender, given) if given
                        else self.store.archive(uid, pillars, bundle.gender))
 
@@ -377,9 +380,6 @@ class BaziKanpanPlugin(Star):
         archive = None
         if use_archive:
             archive = self.store.archive(owner, record["pillars"], record["gender"])
-            cat = detect_category(question) if is_owner else ""
-            if cat:
-                archive = self.store.merge_archive(owner, record["pillars"], record["gender"], {"大类": cat})
         user_name = await display_name(event)
         prompt = build_followup_prompt(
             record, history, question, user_name, archive,

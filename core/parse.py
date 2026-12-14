@@ -192,17 +192,3 @@ def find_clock_time(text: str) -> str:
             return f"{hh:02d}:{minute:02d}"
     return ""
 
-
-# 粗分大类：只认说得很明白的字眼，模糊的（比如“工作怎么样”）不算，交给模型从原话里判断
-CATEGORY_CUES = (
-    ("在读", r"在读|读研|研究生|读博|博士生|本科生|大学生|高中生|初中生|在校|学生党|考研|复读"),
-    ("自己做事", r"自由职业|接单|自己做|自己干|创业|开店|个体户?|做生意|自媒体|工作室|自雇"),
-    ("上班", r"上班族|在上班|上班了|在单位|体制内|公务员|国企|央企|事业单位|打工人?|入职|在公司"),
-)
-
-
-def detect_category(text: str) -> str:
-    for cat, pat in CATEGORY_CUES:
-        if re.search(pat, text or ""):
-            return cat
-    return ""

@@ -116,9 +116,8 @@ class ReadingStore:
             self._db.close()
 
 
-ARCHIVE_SCALARS = ("出生地", "钟表时间", "出生日期", "大类", "认可主功")
+ARCHIVE_SCALARS = ("出生地", "钟表时间", "出生日期", "现状", "认可主功")
 ARCHIVE_LISTS = {"流年体感": ("年", "体感"), "实况": ("年", "事")}
-CATEGORIES = ("上班", "在读", "自己做事")
 
 
 def merge_archive_data(data: dict, update: dict) -> dict:
@@ -128,11 +127,6 @@ def merge_archive_data(data: dict, update: dict) -> dict:
         v = str((update or {}).get(k, "") or "").strip()
         if not v or v in ("无", "未知", "空", "不详"):
             continue
-        if k == "大类":  # 只认明确的一类，模型把三类都抄上的不算
-            found = [c for c in CATEGORIES if c in v]
-            if len(found) != 1:
-                continue
-            v = found[0]
         data[k] = v
     for k, (yk, vk) in ARCHIVE_LISTS.items():
         items = (update or {}).get(k) or []
@@ -155,6 +149,8 @@ def archive_text(data: dict) -> str:
     if not data:
         return ""
     lines = []
+    if data.get("大类") and not data.get("现状"):  # 旧档里的三选一大类，当现状给模型看
+        lines.append(f"- 现状：{data['大类']}")
     for k in ARCHIVE_SCALARS:
         if data.get(k):
             lines.append(f"- {k}：{data[k]}")
