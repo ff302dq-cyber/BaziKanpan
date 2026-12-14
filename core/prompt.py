@@ -35,7 +35,10 @@ ADAPT_NOTE = """下面是看盘技能的全部文件：SKILL.md 和 references�
 
 DEFAULT_FACT_PROMPT = "旬空大部分时候不用论。只有群友问到流年大运、应期，或者这次看得比较细的时候，才把旬空考虑进去；要写的话放在分析的最后单独一小段，不穿插在前面的分析里。事实包和知识库里列出的旬空也照这条处理。"
 
-FACT_NOTE = "下面是代码按四柱算出来的事实包：十神、藏干、十二长生、刑冲合害、墓库、旬空、禄刃、大运流年干支都以它为准，不用自己重算。十二长生以末尾那张速查表为准。"
+FACT_NOTE = {
+    "盲派": "下面是代码按四柱算出来的事实包，只有十神、藏干、旬空、大运流年和交运时间，这几样以它为准，不用自己重算。合冲刑害、强弱、做功这些包里没有，由你自己判断。",
+    "子平": "下面是代码按四柱算出来的事实包：十神、藏干、十二长生、刑冲合害、墓库、旬空、禄刃、大运流年干支都以它为准，不用自己重算。十二长生以末尾那张速查表为准。",
+}
 
 ARCHIVE_FIELDS = """{"大类": "", "认可主功": "", "出生地": "", "钟表时间": "", "流年体感": [], "实况": []}
 大类只能填 上班、在读、自己做事 之一；流年体感每项写成 {"年": 2024, "体感": "..."}；实况每项写成 {"年": 2023, "事": "...", "验证": "合"}，验证只能是 合、不合、未验 之一。群友没说的字段保持空值，不要推测。"""
@@ -85,7 +88,7 @@ def _material(school: str, facts: str, archive: dict | None, use_facts: bool, us
               fact_prompt: str = "") -> list[str]:
     blocks = [_archive_block(archive)]
     if use_facts and facts.strip():
-        note = f"{FACT_NOTE}\n{fact_prompt.strip()}" if fact_prompt.strip() else FACT_NOTE
+        note = FACT_NOTE[school] + (f"\n{fact_prompt.strip()}" if fact_prompt.strip() else "")
         blocks.append(f"【事实包】\n{note}\n\n{facts.strip()}")
     if use_knowledge:
         blocks.append(f"【知识库（{school}看盘技能全文）】\n{ADAPT_NOTE}\n\n{load_knowledge(school)}")
