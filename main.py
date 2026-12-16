@@ -41,7 +41,7 @@ from .core.render import split_long, tidy_block, to_nodes
 from .core.search import WebSearcher
 
 PLUGIN_NAME = "astrbot_plugin_bazi_kanpan"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CMD = {"盲派": "mp", "子平": "zp"}
 CMD_RE = re.compile(r"^\s*/?\s*(mp|zp)(?:\s+|$)([\s\S]*)$", re.I)
@@ -395,9 +395,7 @@ class BaziKanpanPlugin(Star):
         if not body:
             await send_plain_text(event, "这次追问没答上来，换个问法试试。")
             return
-        nodes = to_nodes(body, max(self._int("node_max_chars", 3000), 200))
-        if len(nodes) <= 1:
-            await send_plain_text(event, nodes[0] if nodes else body)
-        else:
-            await self._send(event, nodes, self._node_name())
+        # 追问一律用合并转发：模型没写小标题时就整段一个节点，太长再按段落拆
+        nodes = to_nodes(body, max(self._int("node_max_chars", 3000), 200)) or [body]
+        await self._send(event, nodes, self._node_name())
         self.store.append_history(record["id"], question, body)
